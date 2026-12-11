@@ -1,6 +1,13 @@
 name: Fetch live wind measurements
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/fetch-wind-measurements.yml"
+      - "scripts/**"
+      - "data/index.html"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:

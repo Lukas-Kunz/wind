@@ -2,6 +2,8 @@
 
 This repository fetches the Zürichwind wind-measurement page every 15 minutes
 and stores the latest readings from three stations in `data/latest.json`.
+Changes to the workflow, fetcher, or live page on `main` also trigger an
+immediate run; the workflow's data-only commits do not retrigger it.
 The latest readings are also rendered as a table in [`data/latest.md`](data/latest.md).
 Every successful fetch also appends each station's reading to the SQLite history
 database at `data/measurements.sqlite`. History begins with the next successful
