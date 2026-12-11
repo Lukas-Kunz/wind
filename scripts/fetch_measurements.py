@@ -6,9 +6,11 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 from html.parser import HTMLParser
+from html import unescape
 import json
 import re
 import sys
+from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -16,6 +18,7 @@ SOURCE_URL = (
     "https://www.zuerichwind.ch/de/zuerichwind/windprojekte/"
     "windmessungen.html"
 )
+MEASUREMENTS_URL = "https://www.zuerichwind.ch/station-measurements.json"
 EXPECTED_STATIONS = 3
 USER_AGENT = "zuerichwind-measurements/1.0 (+https://github.com/Lukas-Kunz/wind)"
 
@@ -23,6 +26,14 @@ STATION_KEYS = {"station", "stationname", "messstation", "standort", "location",
 SPEED_KEYS = {"windspeed", "windgeschwindigkeit", "geschwindigkeit", "speed"}
 DIRECTION_KEYS = {"winddirection", "windrichtung", "direction", "richtung"}
 TIME_KEYS = {"timestamp", "datetime", "date", "time", "zeit", "messzeit", "observedat"}
+
+DEFAULT_RATED_POWER_MW = 5.0
+DEFAULT_ROTOR_DIAMETER_M = 150.0
+DEFAULT_HUB_HEIGHT_M = 125.0
+DEFAULT_AIR_DENSITY_KG_M3 = 1.225
+DEFAULT_POWER_COEFFICIENT = 0.40
+DEFAULT_CUT_IN_M_S = 3.0
+DEFAULT_CUT_OUT_M_S = 25.0
 
 
 def utc_now() -> str:
@@ -248,25 +259,376 @@ def fetch_page(url: str = SOURCE_URL) -> str:
         return response.read().decode(charset, errors="replace")
 
 
-def write_snapshot(readings: list[dict[str, object]], output: str) -> None:
-    payload = {"fetched_at": utc_now(), "source_url": SOURCE_URL, "measurements": readings}
-    with open(output, "w", encoding="utf-8") as file:
+def station_items(html: str) -> list[dict[str, str]]:
+    match = re.search(r"<ekz-station-measurements\b[^>]*\bitems=\"([^\"]+)\"", html)
+    if not match:
+        return []
+    try:
+        items = json.loads(unescape(match.group(1)))
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(items, list):
+        return []
+    return [
+        {
+            "stationId": str(item["stationId"]),
+            "measurementId": str(item["measurementId"]),
+            "description": str(item.get("description", "")),
+        }
+        for item in items
+        if isinstance(item, dict) and "stationId" in item and "measurementId" in item
+    ]
+
+
+def fetch_station_measurements(html: str, fetched_at: str | None = None) -> list[dict[str, object]]:
+    fetched_at = fetched_at or utc_now()
+    items = station_items(html)
+    if not items:
+        raise ValueError("The page did not expose any station measurement configuration.")
+
+    payload = json.dumps(
+        {"stations": [
+            {"stationId": item["stationId"], "measurementId": item["measurementId"]}
+            for item in items
+        ]},
+        separators=(",", ":"),
+    ).encode("utf-8")
+    request = Request(
+        MEASUREMENTS_URL,
+        data=payload,
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=30) as response:
+        charset = response.headers.get_content_charset() or "utf-8"
+        result = json.loads(response.read().decode(charset, errors="replace"))
+
+    descriptions = {
+        f'{item["stationId"]}-{item["measurementId"]}': item["description"]
+        for item in items
+    }
+    readings: list[dict[str, object]] = []
+    for reading in result.get("stations", []):
+        if not isinstance(reading, dict):
+            continue
+        key = f'{reading.get("stationId", "")}-{reading.get("measurementId", "")}'
+        station = descriptions.get(key)
+        speed = as_number(reading.get("value"))
+        if station and speed is not None:
+            readings.append({
+                "station": station,
+                "observed_at": reading.get("timestamp") or fetched_at,
+                "wind_speed": speed,
+                "wind_speed_unit": "km/h",
+                "wind_direction": None,
+                "fetched_at": fetched_at,
+                "source_url": SOURCE_URL,
+            })
+
+    readings.sort(key=lambda reading: str(reading["station"]).casefold())
+    if len(readings) != EXPECTED_STATIONS:
+        names = ", ".join(str(item["station"]) for item in readings) or "none"
+        raise ValueError(
+            f"Expected measurements from {EXPECTED_STATIONS} stations; "
+            f"found {len(readings)} ({names})."
+        )
+    return readings
+
+
+def write_snapshot(
+    readings: list[dict[str, object]],
+    output: str,
+    turbine: dict[str, object] | None = None,
+) -> None:
+    payload = {
+        "fetched_at": utc_now(),
+        "source_url": SOURCE_URL,
+        "turbine": turbine,
+        "measurements": readings,
+    }
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as file:
         json.dump(payload, file, ensure_ascii=False, indent=2)
         file.write("\n")
+
+
+def active_power_mw(
+    wind_speed_m_s: float,
+    rated_power_mw: float = DEFAULT_RATED_POWER_MW,
+    rotor_diameter_m: float = DEFAULT_ROTOR_DIAMETER_M,
+    air_density_kg_m3: float = DEFAULT_AIR_DENSITY_KG_M3,
+    power_coefficient: float = DEFAULT_POWER_COEFFICIENT,
+    cut_in_m_s: float = DEFAULT_CUT_IN_M_S,
+    cut_out_m_s: float = DEFAULT_CUT_OUT_M_S,
+) -> float:
+    if wind_speed_m_s < cut_in_m_s or wind_speed_m_s >= cut_out_m_s:
+        return 0.0
+    swept_area_m2 = 3.141592653589793 * (rotor_diameter_m / 2.0) ** 2
+    aerodynamic_power_w = (
+        0.5
+        * air_density_kg_m3
+        * swept_area_m2
+        * power_coefficient
+        * wind_speed_m_s ** 3
+    )
+    return round(min(aerodynamic_power_w / 1_000_000.0, rated_power_mw), 3)
+
+
+def power_curve_svg(
+    readings: list[dict[str, object]],
+    turbine: dict[str, object] | None = None,
+) -> str:
+    turbine = turbine or {
+        "rated_power_mw": DEFAULT_RATED_POWER_MW,
+        "rotor_diameter_m": DEFAULT_ROTOR_DIAMETER_M,
+        "air_density_kg_m3": DEFAULT_AIR_DENSITY_KG_M3,
+        "power_coefficient": DEFAULT_POWER_COEFFICIENT,
+        "cut_in_m_s": DEFAULT_CUT_IN_M_S,
+        "cut_out_m_s": DEFAULT_CUT_OUT_M_S,
+    }
+    rated = float(turbine["rated_power_mw"])
+    left, right, top, bottom = 78, 748, 52, 360
+    max_m_s = max(30.0, float(turbine["cut_out_m_s"]) + 5.0)
+    width = right - left
+    height = bottom - top
+
+    def x(ms: float) -> float:
+        return left + ms / max_m_s * width
+
+    def y(mw: float) -> float:
+        return bottom - mw / rated * height
+
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" '
+        'aria-label="Power against wind speed with current operating points">',
+        '<rect width="820" height="460" fill="white"/>',
+        '<text x="410" y="25" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold">'
+        'Wind turbine power curve and current operating points</text>',
+        f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#333"/>',
+        f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#333"/>',
+    ]
+
+    for value in range(0, int(rated) + 1):
+        gy = y(float(value))
+        parts.append(
+            f'<line x1="{left}" y1="{gy:.1f}" x2="{right}" y2="{gy:.1f}" '
+            'stroke="#ddd" stroke-width="1"/>'
+            f'<text x="{left - 12}" y="{gy + 5:.1f}" text-anchor="end" '
+            f'font-family="sans-serif" font-size="12">{value} MW</text>'
+        )
+
+    tick_step = 5.0
+    ms_tick = 0.0
+    while ms_tick <= max_m_s:
+        gx = x(ms_tick)
+        kmh_tick = ms_tick * 3.6
+        parts.append(
+            f'<line x1="{gx:.1f}" y1="{bottom}" x2="{gx:.1f}" y2="{bottom + 6}" stroke="#333"/>'
+            f'<text x="{gx:.1f}" y="{bottom + 22}" text-anchor="middle" '
+            f'font-family="sans-serif" font-size="12">{ms_tick:g} m/s</text>'
+            f'<text x="{gx:.1f}" y="{top - 16}" text-anchor="middle" '
+            f'font-family="sans-serif" font-size="12">{kmh_tick:g} km/h</text>'
+        )
+        ms_tick += tick_step
+
+    parts.extend([
+        f'<text x="{(left + right) / 2:.1f}" y="{bottom + 43}" text-anchor="middle" '
+        'font-family="sans-serif" font-size="13" font-weight="bold">Wind speed (m/s and km/h)</text>',
+        f'<text x="20" y="{(top + bottom) / 2:.1f}" text-anchor="middle" '
+        f'transform="rotate(-90 20 {(top + bottom) / 2:.1f})" '
+        'font-family="sans-serif" font-size="13" font-weight="bold">Active power (MW)</text>',
+    ])
+
+    curve_points: list[str] = []
+    for index in range(121):
+        ms = index / 4.0
+        mw = active_power_mw(
+            ms,
+            rated_power_mw=rated,
+            rotor_diameter_m=float(turbine["rotor_diameter_m"]),
+            air_density_kg_m3=float(turbine["air_density_kg_m3"]),
+            power_coefficient=float(turbine["power_coefficient"]),
+            cut_in_m_s=float(turbine["cut_in_m_s"]),
+            cut_out_m_s=float(turbine["cut_out_m_s"]),
+        )
+        if ms <= max_m_s:
+            curve_points.append(f"{x(ms):.1f},{y(mw):.1f}")
+    parts.append(
+        '<polyline points="' + " ".join(curve_points) +
+        '" fill="none" stroke="#0077b6" stroke-width="4" stroke-linejoin="round"/>'
+    )
+
+    colors = ["#d62828", "#2a9d8f", "#f77f00", "#6a4c93", "#264653"]
+    legend_y = bottom + 72
+    for index, reading in enumerate(readings):
+        speed = float(reading["wind_speed"])
+        unit = reading.get("wind_speed_unit")
+        ms = speed if unit == "m/s" else speed / 3.6
+        mw = float(reading.get("active_power_mw", 0))
+        px, py = x(ms), y(mw)
+        color = colors[index % len(colors)]
+        station = str(reading["station"]).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        parts.append(
+            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="7" fill="{color}" stroke="white" stroke-width="2"/>'
+            f'<text x="{min(right, px + 9):.1f}" y="{max(top + 12, py - 9):.1f}" '
+            f'font-family="sans-serif" font-size="11" fill="{color}">'
+            f'{station}: {ms:.1f} m/s, {mw:g} MW</text>'
+        )
+        parts.append(
+            f'<circle cx="{left + index * 150}" cy="{legend_y}" r="5" fill="{color}"/>'
+            f'<text x="{left + 10 + index * 150}" y="{legend_y + 4}" '
+            f'font-family="sans-serif" font-size="11">{station}</text>'
+        )
+
+    parts.append("</svg>")
+    return "\n".join(parts)
+
+
+def write_power_curve_svg(
+    readings: list[dict[str, object]],
+    output: str,
+    turbine: dict[str, object] | None = None,
+) -> None:
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(power_curve_svg(readings, turbine), encoding="utf-8")
+
+
+def format_markdown(
+    readings: list[dict[str, object]],
+    fetched_at: str,
+    turbine: dict[str, object] | None = None,
+) -> str:
+    turbine = turbine or {
+        "rated_power_mw": DEFAULT_RATED_POWER_MW,
+        "rotor_diameter_m": DEFAULT_ROTOR_DIAMETER_M,
+        "hub_height_m": DEFAULT_HUB_HEIGHT_M,
+        "power_coefficient": DEFAULT_POWER_COEFFICIENT,
+    }
+    lines = [
+        "# Zürichwind current measurements",
+        "",
+        f"_Fetched: {fetched_at}_",
+        "",
+        (
+            f"_Estimated active power: {turbine['rated_power_mw']:g} MW rated, "
+            f"{turbine['rotor_diameter_m']:g} m rotor, "
+            f"{turbine['hub_height_m']:g} m hub height, "
+            f"{turbine['power_coefficient']:g} power coefficient._"
+        ),
+        "",
+        "| Station | Wind speed | Active power | Direction | Observed at |",
+        "|---|---:|---:|---:|---|",
+    ]
+    for reading in readings:
+        speed = reading["wind_speed"]
+        unit = reading.get("wind_speed_unit")
+        speed_text = f"{speed:g}{' ' + str(unit) if unit else ''}"
+        active_power = reading.get("active_power_mw")
+        power_text = f"{active_power:g} MW" if isinstance(active_power, (int, float)) else "—"
+        direction = reading.get("wind_direction")
+        direction_text = f"{direction:g}°" if isinstance(direction, float) else (str(direction) if direction else "—")
+        lines.append(
+            f"| {reading['station']} | {speed_text} | {power_text} | {direction_text} | "
+            f"{reading.get('observed_at', '—')} |"
+        )
+    lines.extend([
+        "",
+        "## Power curve",
+        "",
+        "![Typical wind turbine power curve and current operating points](power_curve.svg)",
+        "",
+        "The bottom axis shows wind speed in m/s and the top axis shows the equivalent km/h.",
+    ])
+    lines.extend(["", f"Source: [{SOURCE_URL}]({SOURCE_URL})", ""])
+    return "\n".join(lines)
+
+
+def write_markdown(
+    readings: list[dict[str, object]],
+    output: str,
+    fetched_at: str,
+    turbine: dict[str, object] | None = None,
+) -> None:
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as file:
+        file.write(format_markdown(readings, fetched_at, turbine))
 
 
 def main() -> int:
     argument_parser = argparse.ArgumentParser(description=__doc__)
     argument_parser.add_argument("--output", default="data/latest.json")
+    argument_parser.add_argument("--markdown-output", default="data/latest.md")
+    argument_parser.add_argument("--power-curve-output", default="data/power_curve.svg")
+    argument_parser.add_argument("--rated-power-mw", type=float, default=DEFAULT_RATED_POWER_MW)
+    argument_parser.add_argument("--rotor-diameter-m", type=float, default=DEFAULT_ROTOR_DIAMETER_M)
+    argument_parser.add_argument("--hub-height-m", type=float, default=DEFAULT_HUB_HEIGHT_M)
+    argument_parser.add_argument("--air-density", type=float, default=DEFAULT_AIR_DENSITY_KG_M3)
+    argument_parser.add_argument("--power-coefficient", type=float, default=DEFAULT_POWER_COEFFICIENT)
+    argument_parser.add_argument("--cut-in-m-s", type=float, default=DEFAULT_CUT_IN_M_S)
+    argument_parser.add_argument("--cut-out-m-s", type=float, default=DEFAULT_CUT_OUT_M_S)
     args = argument_parser.parse_args()
+    if (
+        args.rated_power_mw <= 0
+        or args.rotor_diameter_m <= 0
+        or args.hub_height_m <= 0
+        or args.air_density <= 0
+        or args.power_coefficient <= 0
+        or args.cut_in_m_s < 0
+        or args.cut_out_m_s <= args.cut_in_m_s
+    ):
+        print("Invalid turbine parameters.", file=sys.stderr)
+        return 1
     try:
         html = fetch_page()
-        readings = extract_measurements(html)
-        write_snapshot(readings, args.output)
+        try:
+            readings = fetch_station_measurements(html)
+        except (OSError, URLError, json.JSONDecodeError, ValueError):
+            readings = extract_measurements(html)
+        for reading in readings:
+            wind_speed = float(reading["wind_speed"])
+            unit = reading.get("wind_speed_unit")
+            wind_speed_m_s = wind_speed if unit == "m/s" else wind_speed / 3.6
+            reading["active_power_mw"] = active_power_mw(
+                wind_speed_m_s,
+                rated_power_mw=args.rated_power_mw,
+                rotor_diameter_m=args.rotor_diameter_m,
+                air_density_kg_m3=args.air_density,
+                power_coefficient=args.power_coefficient,
+                cut_in_m_s=args.cut_in_m_s,
+                cut_out_m_s=args.cut_out_m_s,
+            )
+        turbine = {
+            "rated_power_mw": args.rated_power_mw,
+            "rotor_diameter_m": args.rotor_diameter_m,
+            "hub_height_m": args.hub_height_m,
+            "air_density_kg_m3": args.air_density,
+            "power_coefficient": args.power_coefficient,
+            "cut_in_m_s": args.cut_in_m_s,
+            "cut_out_m_s": args.cut_out_m_s,
+            "estimation_method": "0.5 * air_density * swept_area * power_coefficient * wind_speed^3",
+            "assumption_note": (
+                "The 5 MW rating comes from a modern-turbine example on the site. "
+                "Rotor diameter and power curve are not published and are configurable assumptions."
+            ),
+        }
+        write_snapshot(readings, args.output, turbine)
+        fetched_at = utc_now()
+        write_markdown(readings, args.markdown_output, fetched_at, turbine)
+        write_power_curve_svg(readings, args.power_curve_output, turbine)
     except (OSError, URLError, ValueError) as error:
         print(f"Unable to fetch Zürichwind measurements: {error}", file=sys.stderr)
         return 1
-    print(f"Saved readings for {len(readings)} stations to {args.output}")
+    print(
+        f"Saved readings for {len(readings)} stations to {args.output} "
+        f"and {args.markdown_output}"
+    )
     return 0
 
 

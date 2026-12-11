@@ -1,7 +1,12 @@
 import json
 import unittest
 
-from scripts.fetch_measurements import extract_measurements
+from scripts.fetch_measurements import (
+    active_power_mw,
+    extract_measurements,
+    format_markdown,
+    power_curve_svg,
+)
 
 
 class ExtractMeasurementsTests(unittest.TestCase):
@@ -47,6 +52,44 @@ class ExtractMeasurementsTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "Expected measurements from 3 stations"):
             extract_measurements(html)
+
+    def test_formats_readings_as_markdown_table(self):
+        readings = [{
+            "station": "Station A",
+            "observed_at": "2026-12-11 08:00:00",
+            "wind_speed": 12.4,
+            "wind_speed_unit": "km/h",
+            "wind_direction": "NW",
+            "active_power_mw": 3.5,
+        }]
+
+        markdown = format_markdown(readings, "2026-12-11T07:00:00+00:00")
+
+        self.assertIn("# Zürichwind current measurements", markdown)
+        self.assertIn("| Station A | 12.4 km/h | 3.5 MW | NW | 2026-12-11 08:00:00 |", markdown)
+        self.assertIn("power_curve.svg", markdown)
+        self.assertIn("m/s and the top axis", markdown)
+
+    def test_power_curve_svg_has_dual_units_and_operating_point(self):
+        readings = [{
+            "station": "Station A",
+            "wind_speed": 36.0,
+            "wind_speed_unit": "km/h",
+            "active_power_mw": 3.5,
+        }]
+
+        svg = power_curve_svg(readings)
+
+        self.assertIn("<svg", svg)
+        self.assertIn("m/s", svg)
+        self.assertIn("km/h", svg)
+        self.assertIn("Station A: 10.0 m/s, 3.5 MW", svg)
+
+    def test_calculates_active_power_and_applies_limits(self):
+        self.assertEqual(active_power_mw(2.0), 0.0)
+        self.assertEqual(active_power_mw(25.0), 0.0)
+        self.assertGreater(active_power_mw(8.0), 0.0)
+        self.assertEqual(active_power_mw(20.0), 5.0)
 
 
 if __name__ == "__main__":

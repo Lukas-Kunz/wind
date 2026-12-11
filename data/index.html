@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0077b6">
+  <title>Zürichwind live measurements</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #eef5f8;
+      color: #17232a;
+    }
+    body {
+      margin: 0;
+    }
+    main {
+      width: min(960px, calc(100% - 32px));
+      margin: 24px auto 48px;
+    }
+    h1 {
+      margin-bottom: 6px;
+      color: #005b87;
+    }
+    .updated {
+      margin-top: 0;
+      color: #52646f;
+    }
+    .card {
+      margin-top: 20px;
+      overflow: hidden;
+      border: 1px solid #d4e2e8;
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 4px 18px rgb(28 70 90 / 8%);
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #e7eff2;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    th {
+      background: #f5f9fa;
+      color: #33515f;
+    }
+    tr:last-child td {
+      border-bottom: 0;
+    }
+    .graph {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: white;
+    }
+    .source {
+      margin: 14px 0 0;
+    }
+    .error {
+      color: #9b2226;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Zürichwind live measurements</h1>
+    <p class="updated" id="updated">Loading current measurements…</p>
+
+    <section class="card" aria-labelledby="readings-heading">
+      <h2 id="readings-heading" hidden>Station readings</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>Wind speed</th>
+              <th>Active power</th>
+              <th>Observed at</th>
+            </tr>
+          </thead>
+          <tbody id="readings"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Wind turbine power curve">
+      <img class="graph" id="graph" src="power_curve.svg" alt="Wind turbine power curve and current station operating points">
+    </section>
+
+    <p class="source" id="source"></p>
+  </main>
+
+  <script>
+    async function loadMeasurements() {
+      const updated = document.getElementById("updated");
+      const readings = document.getElementById("readings");
+      const source = document.getElementById("source");
+      const graph = document.getElementById("graph");
+
+      try {
+        const response = await fetch(`latest.json?ts=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+
+        updated.textContent = `Last updated: ${payload.fetched_at}`;
+        readings.replaceChildren();
+        for (const reading of payload.measurements) {
+          const row = document.createElement("tr");
+          const cells = [
+            reading.station,
+            `${reading.wind_speed} ${reading.wind_speed_unit || ""}`.trim(),
+            `${reading.active_power_mw} MW`,
+            reading.observed_at || "—",
+          ];
+          for (const value of cells) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          }
+          readings.appendChild(row);
+        }
+
+        graph.src = `power_curve.svg?ts=${Date.now()}`;
+        if (payload.source_url) {
+          const link = document.createElement("a");
+          link.href = payload.source_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "View the source measurements";
+          source.replaceChildren(link);
+        }
+      } catch (error) {
+        updated.textContent = "Unable to load the latest measurements.";
+        updated.className = "updated error";
+        console.error(error);
+      }
+    }
+
+    loadMeasurements();
+    setInterval(loadMeasurements, 15 * 60 * 1000);
+  </script>
+</body>
+</html>

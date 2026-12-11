@@ -2,6 +2,23 @@
 
 This repository fetches the Zürichwind wind-measurement page every 15 minutes
 and stores the latest readings from three stations in `data/latest.json`.
+The latest readings are also rendered as a table in [`data/latest.md`](data/latest.md).
+The table includes an SVG power curve at [`data/power_curve.svg`](data/power_curve.svg)
+showing current station operating points against wind speed in both km/h and m/s.
+
+After Pages is enabled for the repository with **Settings → Pages → Source:
+GitHub Actions**, the responsive live page is published at
+`https://lukas-kunz.github.io/wind/` by the scheduled workflow. The repository
+must be public for an unrestricted public link.
+
+The Markdown and JSON snapshots include estimated active power for a configurable
+reference turbine. The default is a 5 MW turbine with a 150 m rotor, 125 m hub,
+40% power coefficient, 3 m/s cut-in, and 25 m/s cut-out. These defaults are
+estimation assumptions: the Zürichwind site has not published a final turbine
+model or rotor diameter. The 5 MW rating is visible on the project's public
+site. Override assumptions with `--rated-power-mw`, `--rotor-diameter-m`,
+`--hub-height-m`, `--air-density`, `--power-coefficient`, `--cut-in-m-s`, and
+`--cut-out-m-s`.
 Run the workflow manually from the **Actions** tab with **Fetch live wind
 measurements** → **Run workflow**.
 
