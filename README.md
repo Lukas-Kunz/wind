@@ -41,14 +41,34 @@ site. Override assumptions with `--rated-power-mw`, `--rotor-diameter-m`,
 Run the workflow manually from the **Actions** tab with **Fetch live wind
 measurements** → **Run workflow**.
 
+## External schedule via cron-job.org
+
+GitHub's native schedule is best-effort. To trigger this workflow from
+cron-job.org instead:
+
+1. Create a fine-grained GitHub personal access token limited to this repository
+   with **Actions: Read and write** permission. Do not commit the token or put it
+   in a URL.
+2. In cron-job.org, create an HTTP job using `POST` to
+   `https://api.github.com/repos/Lukas-Kunz/wind/actions/workflows/fetch-wind-measurements.yml/dispatches`.
+   Set the schedule to every 15 minutes at minutes 7, 22, 37, and 52 UTC.
+3. Set these request headers, storing the token as a protected secret:
+   `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`,
+   `X-GitHub-Api-Version: 2022-11-28`, and `Content-Type: application/json`.
+   Use this request body: `{"ref":"main"}`.
+4. Verify a successful `workflow_dispatch` run in the repository's Actions tab.
+   Keep the native `schedule` trigger enabled until this external job is
+   configured and verified. Then remove the `schedule:` block from
+   `.github/workflows/fetch-wind-measurements.yml` to avoid duplicate fetches.
+
 The fetcher uses only Python's standard library. It reads station readings
 from JSON embedded in the page or from an HTML table with station, wind-speed,
 and optional direction/time columns. It records the source's speed unit when
 the page exposes one. A run fails rather than publishing data if it cannot
 identify exactly three stations.
 
-The source page could not be inspected from the development environment, so
-the generic extraction has not been verified against its current markup. If
-the page renders readings exclusively in JavaScript or exposes them through a
+The source page could not be inspected from the development environment, so the
+generic extraction has not been verified against its current markup. If the
+page renders readings exclusively in JavaScript or exposes them through a
 separate API, the fetcher will need a site-specific adapter; the failed run
 will report the number of stations it found.
