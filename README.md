@@ -1,8 +1,8 @@
 # Zürichwind live measurements
 
-This repository fetches the Zürichwind wind-measurement page every 15 minutes
-(at 7, 22, 37, and 52 minutes past each hour UTC) and stores the latest readings
-from three stations in `data/latest.json`.
+The external cron-job.org trigger fetches the Zürichwind wind-measurement page
+every five minutes and stores the latest readings from three stations in
+`data/latest.json`.
 Changes to the workflow, fetcher, or live page on `main` also trigger an
 immediate run; the workflow's data-only commits do not retrigger it.
 The latest readings are also rendered as a table in [`data/latest.md`](data/latest.md).
@@ -27,8 +27,8 @@ showing current station operating points against wind speed in both km/h and m/s
 
 After Pages is enabled for the repository with **Settings → Pages → Source:
 GitHub Actions**, the responsive live page is published at
-`https://lukas-kunz.github.io/wind/` by the scheduled workflow. The repository
-must be public for an unrestricted public link.
+`https://lukas-kunz.github.io/wind/` by the workflow. The repository must be
+public for an unrestricted public link.
 
 The Markdown and JSON snapshots include estimated active power for a configurable
 reference turbine. The default is a 5 MW turbine with a 150 m rotor, 125 m hub,
@@ -43,23 +43,22 @@ measurements** → **Run workflow**.
 
 ## External schedule via cron-job.org
 
-GitHub's native schedule is best-effort. To trigger this workflow from
-cron-job.org instead:
+GitHub's native scheduled trigger was not starting reliably, so cron-job.org
+dispatches the workflow instead:
 
 1. Create a fine-grained GitHub personal access token limited to this repository
    with **Actions: Read and write** permission. Do not commit the token or put it
    in a URL.
 2. In cron-job.org, create an HTTP job using `POST` to
    `https://api.github.com/repos/Lukas-Kunz/wind/actions/workflows/fetch-wind-measurements.yml/dispatches`.
-   Set the schedule to every 15 minutes at minutes 7, 22, 37, and 52 UTC.
+   Set the schedule to every 5 minutes.
 3. Set these request headers, storing the token as a protected secret:
    `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`,
    `X-GitHub-Api-Version: 2022-11-28`, and `Content-Type: application/json`.
    Use this request body: `{"ref":"main"}`.
-4. Verify a successful `workflow_dispatch` run in the repository's Actions tab.
-   Keep the native `schedule` trigger enabled until this external job is
-   configured and verified. Then remove the `schedule:` block from
-   `.github/workflows/fetch-wind-measurements.yml` to avoid duplicate fetches.
+4. Verify successful `workflow_dispatch` runs at the configured interval in
+   the repository's Actions tab. The native `schedule` trigger is omitted to
+   avoid duplicate fetches; manual and code-push triggers remain available.
 
 The fetcher uses only Python's standard library. It reads station readings
 from JSON embedded in the page or from an HTML table with station, wind-speed,

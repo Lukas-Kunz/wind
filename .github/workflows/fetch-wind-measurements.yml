@@ -8,8 +8,6 @@ on:
       - ".github/workflows/fetch-wind-measurements.yml"
       - "scripts/**"
       - "data/index.html"
-  schedule:
-    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
