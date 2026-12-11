@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from html import unescape
 import json
 import re
+import sqlite3
 import sys
 from pathlib import Path
 from urllib.error import URLError
@@ -357,6 +358,46 @@ def write_snapshot(
         file.write("\n")
 
 
+def save_measurements_to_database(
+    readings: list[dict[str, object]],
+    database: str,
+) -> None:
+    database_path = Path(database)
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(database_path)
+    try:
+        with connection:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS measurements (
+                    fetched_at TEXT NOT NULL,
+                    station TEXT NOT NULL,
+                    observed_at TEXT NOT NULL,
+                    wind_speed REAL NOT NULL,
+                    wind_speed_unit TEXT,
+                    wind_direction NUMERIC,
+                    active_power_mw REAL,
+                    source_url TEXT NOT NULL,
+                    PRIMARY KEY (fetched_at, station)
+                )
+                """
+            )
+            connection.executemany(
+                """
+                INSERT OR IGNORE INTO measurements (
+                    fetched_at, station, observed_at, wind_speed,
+                    wind_speed_unit, wind_direction, active_power_mw, source_url
+                ) VALUES (
+                    :fetched_at, :station, :observed_at, :wind_speed,
+                    :wind_speed_unit, :wind_direction, :active_power_mw, :source_url
+                )
+                """,
+                readings,
+            )
+    finally:
+        connection.close()
+
+
 def active_power_mw(
     wind_speed_m_s: float,
     rated_power_mw: float = DEFAULT_RATED_POWER_MW,
@@ -566,6 +607,7 @@ def main() -> int:
     argument_parser.add_argument("--output", default="data/latest.json")
     argument_parser.add_argument("--markdown-output", default="data/latest.md")
     argument_parser.add_argument("--power-curve-output", default="data/power_curve.svg")
+    argument_parser.add_argument("--database", default="data/measurements.sqlite")
     argument_parser.add_argument("--rated-power-mw", type=float, default=DEFAULT_RATED_POWER_MW)
     argument_parser.add_argument("--rotor-diameter-m", type=float, default=DEFAULT_ROTOR_DIAMETER_M)
     argument_parser.add_argument("--hub-height-m", type=float, default=DEFAULT_HUB_HEIGHT_M)
@@ -619,15 +661,19 @@ def main() -> int:
             ),
         }
         write_snapshot(readings, args.output, turbine)
+        save_measurements_to_database(readings, args.database)
         fetched_at = utc_now()
         write_markdown(readings, args.markdown_output, fetched_at, turbine)
         write_power_curve_svg(readings, args.power_curve_output, turbine)
     except (OSError, URLError, ValueError) as error:
         print(f"Unable to fetch Zürichwind measurements: {error}", file=sys.stderr)
         return 1
+    except sqlite3.Error as error:
+        print(f"Unable to update measurement history: {error}", file=sys.stderr)
+        return 1
     print(
         f"Saved readings for {len(readings)} stations to {args.output} "
-        f"and {args.markdown_output}"
+        f"and {args.markdown_output}; history stored in {args.database}"
     )
     return 0
 

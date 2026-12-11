@@ -1,11 +1,15 @@
 import json
+import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.fetch_measurements import (
     active_power_mw,
     extract_measurements,
     format_markdown,
     power_curve_svg,
+    save_measurements_to_database,
 )
 
 
@@ -90,6 +94,45 @@ class ExtractMeasurementsTests(unittest.TestCase):
         self.assertEqual(active_power_mw(25.0), 0.0)
         self.assertGreater(active_power_mw(8.0), 0.0)
         self.assertEqual(active_power_mw(20.0), 5.0)
+
+
+class MeasurementDatabaseTests(unittest.TestCase):
+    def test_saves_each_station_and_ignores_duplicate_fetch(self):
+        readings = [
+            {
+                "fetched_at": "2026-12-11T09:30:00+00:00",
+                "station": "Station A",
+                "observed_at": "2026-12-11 09:30:00",
+                "wind_speed": 12.4,
+                "wind_speed_unit": "km/h",
+                "wind_direction": "NW",
+                "active_power_mw": 1.2,
+                "source_url": "https://example.com/measurements",
+            },
+            {
+                "fetched_at": "2026-12-11T09:30:00+00:00",
+                "station": "Station B",
+                "observed_at": "2026-12-11 09:30:00",
+                "wind_speed": 8.0,
+                "wind_speed_unit": "km/h",
+                "wind_direction": None,
+                "active_power_mw": 0.4,
+                "source_url": "https://example.com/measurements",
+            },
+        ]
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            database = str(Path(temp_dir) / "measurements.sqlite")
+            save_measurements_to_database(readings, database)
+            save_measurements_to_database(readings, database)
+
+            with sqlite3.connect(database) as connection:
+                rows = connection.execute(
+                    "SELECT station, wind_speed, wind_direction "
+                    "FROM measurements ORDER BY station"
+                ).fetchall()
+
+        self.assertEqual(rows, [("Station A", 12.4, "NW"), ("Station B", 8.0, None)])
 
 
 if __name__ == "__main__":

@@ -3,6 +3,12 @@
 This repository fetches the Zürichwind wind-measurement page every 15 minutes
 and stores the latest readings from three stations in `data/latest.json`.
 The latest readings are also rendered as a table in [`data/latest.md`](data/latest.md).
+Every successful fetch also appends each station's reading to the SQLite history
+database at `data/measurements.sqlite`. History begins with the next successful
+workflow run; the database is published alongside the live page at
+[`measurements.sqlite`](https://lukas-kunz.github.io/wind/measurements.sqlite).
+The `measurements` table is keyed by fetch time and station, and includes the
+observed time, speed, unit, direction, estimated power, and source URL.
 The table includes an SVG power curve at [`data/power_curve.svg`](data/power_curve.svg)
 showing current station operating points against wind speed in both km/h and m/s.
 
