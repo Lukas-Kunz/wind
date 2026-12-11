@@ -564,8 +564,18 @@ def power_curve_svg(
         "cut_out_m_s": DEFAULT_CUT_OUT_M_S,
     }
     rated = float(turbine["rated_power_mw"])
+    rotor_area_m2 = 3.141592653589793 * (float(turbine["rotor_diameter_m"]) / 2.0) ** 2
+    available_power_coefficient = (
+        0.5
+        * float(turbine["air_density_kg_m3"])
+        * rotor_area_m2
+        * float(turbine["power_coefficient"])
+    )
+    rated_speed_m_s = (rated * 1_000_000 / available_power_coefficient) ** (1 / 3)
+    cut_in_m_s = float(turbine["cut_in_m_s"])
+    cut_out_m_s = float(turbine["cut_out_m_s"])
     left, right, top, bottom = 78, 748, 52, 360
-    max_m_s = max(30.0, float(turbine["cut_out_m_s"]) + 5.0)
+    max_m_s = max(30.0, cut_out_m_s + 5.0)
     width = right - left
     height = bottom - top
 
@@ -581,6 +591,8 @@ def power_curve_svg(
         '<rect width="820" height="460" fill="white"/>',
         '<text x="410" y="25" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold">'
         'Wind turbine power curve and current operating points</text>',
+        '<desc>Blue line shows estimated turbine power. Dashed lines mark cut-in, rated speed, and cut-out. '
+        'Colored circles show current estimated station operating points.</desc>',
         f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#333"/>',
         f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#333"/>',
     ]
@@ -633,6 +645,24 @@ def power_curve_svg(
     parts.append(
         '<polyline points="' + " ".join(curve_points) +
         '" fill="none" stroke="#0077b6" stroke-width="4" stroke-linejoin="round"/>'
+    )
+
+    operating_points = [
+        (cut_in_m_s, f"Cut-in {cut_in_m_s:g} m/s"),
+        (rated_speed_m_s, f"Rated {rated_speed_m_s:.1f} m/s"),
+        (cut_out_m_s, f"Cut-out {cut_out_m_s:g} m/s"),
+    ]
+    for speed, label in operating_points:
+        marker_x = x(speed)
+        parts.append(
+            f'<line x1="{marker_x:.1f}" y1="{top}" x2="{marker_x:.1f}" y2="{bottom}" '
+            'stroke="#52646f" stroke-width="1.5" stroke-dasharray="5 5"/>'
+            f'<text x="{marker_x:.1f}" y="{top + 14}" text-anchor="middle" '
+            f'font-family="sans-serif" font-size="10" fill="#334e5a">{label}</text>'
+        )
+    parts.append(
+        f'<circle cx="{x(rated_speed_m_s):.1f}" cy="{y(rated):.1f}" r="6" '
+        'fill="#0077b6" stroke="white" stroke-width="2"/>'
     )
 
     colors = ["#d62828", "#2a9d8f", "#f77f00", "#6a4c93", "#264653"]

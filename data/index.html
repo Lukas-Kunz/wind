@@ -67,6 +67,19 @@
       height: auto;
       background: white;
     }
+    .explanation {
+      padding: 4px 20px 16px;
+    }
+    .explanation h2 {
+      color: #005b87;
+    }
+    .explanation li {
+      margin: 8px 0;
+    }
+    .model-note {
+      color: #52646f;
+      font-size: 0.95rem;
+    }
     .source {
       margin: 14px 0 0;
     }
@@ -97,8 +110,19 @@
       </div>
     </section>
 
-    <section class="card" aria-label="Wind turbine power curve">
-      <img class="graph" id="graph" src="power_curve.svg" alt="Wind turbine power curve and current station operating points">
+    <section class="card" aria-labelledby="power-curve-heading">
+      <div class="explanation">
+        <h2 id="power-curve-heading">How wind speed relates to power</h2>
+        <p>Wind carries kinetic energy. The power passing through a rotor grows with the swept area and approximately the cube of wind speed: doubling wind speed means about eight times as much available wind power. A turbine converts only part of that energy into electricity, and its controls limit output.</p>
+        <ul>
+          <li><strong>Below cut-in:</strong> wind is too slow for useful generation.</li>
+          <li><strong>From cut-in to rated speed:</strong> output rises rapidly as wind speed increases.</li>
+          <li><strong>At rated speed:</strong> the turbine reaches its rated power and holds output near that limit.</li>
+          <li><strong>At cut-out and above:</strong> the turbine shuts down to protect itself in very strong winds.</li>
+        </ul>
+        <p class="model-note">The diagram uses an illustrative reference-turbine model because the source does not publish the turbines' exact power curves. Colored dots estimate where each station's current wind speed falls on that model; they are not measurements of actual turbine electrical output.</p>
+      </div>
+      <img class="graph" id="graph" src="power_curve.svg" alt="Illustrative turbine power curve with cut-in, rated-power, and cut-out markers and current estimated station operating points">
     </section>
 
     <section class="card" aria-labelledby="energy-heading">

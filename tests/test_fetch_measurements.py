@@ -89,6 +89,9 @@ class ExtractMeasurementsTests(unittest.TestCase):
         self.assertIn("<svg", svg)
         self.assertIn("m/s", svg)
         self.assertIn("km/h", svg)
+        self.assertIn("Cut-in 3 m/s", svg)
+        self.assertIn("Rated 10.5 m/s", svg)
+        self.assertIn("Cut-out 25 m/s", svg)
         self.assertIn("Station A: 10.0 m/s, 3.5 MW", svg)
 
     def test_calculates_active_power_and_applies_limits(self):
