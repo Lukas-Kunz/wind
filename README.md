@@ -7,11 +7,17 @@ Changes to the workflow, fetcher, or live page on `main` also trigger an
 immediate run; the workflow's data-only commits do not retrigger it.
 The latest readings are also rendered as a table in [`data/latest.md`](data/latest.md).
 Every successful fetch also appends each station's reading to the SQLite history
-database at `data/measurements.sqlite`. History begins with the next successful
-workflow run; the database is published alongside the live page at
+database at `data/measurements.sqlite`. The database retains readings from the
+first database-enabled run; it is not backfilled with older source data. It is
+published alongside the live page at
 [`measurements.sqlite`](https://lukas-kunz.github.io/wind/measurements.sqlite).
-The `measurements` table is keyed by fetch time and station, and includes the
-observed time, speed, unit, direction, estimated power, and source URL.
+The `measurements` table stores both the source wind speed and a canonical
+`wind_speed_m_s` value. `fetched_at` is an ISO 8601 UTC timestamp;
+`observed_at` is retained as returned by the source, which currently omits its
+time zone. The `fetch_metadata` table records the turbine assumptions used for
+each estimated `active_power_mw` value; these are model estimates, not measured
+electrical output. Direction is null because the source API currently supplies
+speed only.
 The live page also plots cumulative estimated energy in MWh at
 [`energy_history.svg`](https://lukas-kunz.github.io/wind/energy_history.svg),
 integrating adjacent power readings with the trapezoidal rule. Gaps longer than

@@ -11,8 +11,41 @@ from scripts.fetch_measurements import (
     format_markdown,
     power_curve_svg,
     save_measurements_to_database,
+    to_meters_per_second,
     write_energy_history_svg,
 )
+
+TEST_TURBINE = {
+    "rated_power_mw": 5.0,
+    "rotor_diameter_m": 150.0,
+    "estimation_method": "test model",
+}
+
+
+def database_readings(
+    fetched_at: str,
+    speed_unit: str = "km/h",
+    speeds: tuple[float, float, float] = (12.4, 8.0, 0.0),
+) -> list[dict[str, object]]:
+    return [
+        {
+            "fetched_at": fetched_at,
+            "station": station,
+            "observed_at": "2026-12-11 09:30:00",
+            "wind_speed": speed,
+            "wind_speed_unit": speed_unit,
+            "wind_direction": direction,
+            "active_power_mw": active_power_mw(
+                to_meters_per_second(speed, speed_unit)
+            ),
+            "source_url": "https://example.com/measurements",
+        }
+        for station, speed, direction in (
+            ("Station A", speeds[0], "NW"),
+            ("Station B", speeds[1], None),
+            ("Station C", speeds[2], None),
+        )
+    ]
 
 
 class ExtractMeasurementsTests(unittest.TestCase):
@@ -100,44 +133,103 @@ class ExtractMeasurementsTests(unittest.TestCase):
         self.assertGreater(active_power_mw(8.0), 0.0)
         self.assertEqual(active_power_mw(20.0), 5.0)
 
+    def test_normalizes_supported_wind_speed_units(self):
+        self.assertAlmostEqual(to_meters_per_second(36.0, "km/h"), 10.0)
+        self.assertEqual(to_meters_per_second(10.0, "m/s"), 10.0)
+        with self.assertRaisesRegex(ValueError, "Unsupported wind-speed unit"):
+            to_meters_per_second(10.0, None)
+
 
 class MeasurementDatabaseTests(unittest.TestCase):
     def test_saves_each_station_and_ignores_duplicate_fetch(self):
-        readings = [
-            {
-                "fetched_at": "2026-12-11T09:30:00+00:00",
-                "station": "Station A",
-                "observed_at": "2026-12-11 09:30:00",
-                "wind_speed": 12.4,
-                "wind_speed_unit": "km/h",
-                "wind_direction": "NW",
-                "active_power_mw": 1.2,
-                "source_url": "https://example.com/measurements",
-            },
-            {
-                "fetched_at": "2026-12-11T09:30:00+00:00",
-                "station": "Station B",
-                "observed_at": "2026-12-11 09:30:00",
-                "wind_speed": 8.0,
-                "wind_speed_unit": "km/h",
-                "wind_direction": None,
-                "active_power_mw": 0.4,
-                "source_url": "https://example.com/measurements",
-            },
-        ]
+        readings = database_readings("2026-12-11T09:30:00+00:00")
 
         with tempfile.TemporaryDirectory() as temp_dir:
             database = str(Path(temp_dir) / "measurements.sqlite")
-            save_measurements_to_database(readings, database)
-            save_measurements_to_database(readings, database)
+            save_measurements_to_database(readings, database, TEST_TURBINE)
+            save_measurements_to_database(readings, database, TEST_TURBINE)
 
             with sqlite3.connect(database) as connection:
                 rows = connection.execute(
-                    "SELECT station, wind_speed, wind_direction "
+                    "SELECT station, wind_speed, wind_direction, wind_speed_m_s "
                     "FROM measurements ORDER BY station"
                 ).fetchall()
+                metadata = connection.execute(
+                    "SELECT turbine_parameters_json FROM fetch_metadata"
+                ).fetchone()
 
-        self.assertEqual(rows, [("Station A", 12.4, "NW"), ("Station B", 8.0, None)])
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0][:3], ("Station A", 12.4, "NW"))
+        self.assertAlmostEqual(rows[0][3], 12.4 / 3.6)
+        self.assertEqual(rows[1][:3], ("Station B", 8.0, None))
+        self.assertAlmostEqual(rows[1][3], 8.0 / 3.6)
+        self.assertEqual(json.loads(metadata[0])["rated_power_mw"], 5.0)
+
+    def test_rejects_partial_or_mixed_fetch_batches(self):
+        readings = database_readings("2026-12-11T09:30:00+00:00")
+        readings.pop()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            database = str(Path(temp_dir) / "measurements.sqlite")
+            with self.assertRaisesRegex(ValueError, "one fetch with 3 distinct stations"):
+                save_measurements_to_database(readings, database, TEST_TURBINE)
+
+    def test_migrates_existing_database_and_backfills_speed_in_meters_per_second(self):
+        old_fetch = "2026-12-11T09:00:00+00:00"
+        new_fetch = "2026-12-11T09:30:00+00:00"
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            database = str(Path(temp_dir) / "measurements.sqlite")
+            with sqlite3.connect(database) as connection:
+                connection.execute(
+                    """
+                    CREATE TABLE measurements (
+                        fetched_at TEXT NOT NULL,
+                        station TEXT NOT NULL,
+                        observed_at TEXT NOT NULL,
+                        wind_speed REAL NOT NULL,
+                        wind_speed_unit TEXT,
+                        wind_direction NUMERIC,
+                        active_power_mw REAL,
+                        source_url TEXT NOT NULL,
+                        PRIMARY KEY (fetched_at, station)
+                    )
+                    """
+                )
+                connection.executemany(
+                    """
+                    INSERT INTO measurements VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            old_fetch,
+                            reading["station"],
+                            reading["observed_at"],
+                            reading["wind_speed"],
+                            reading["wind_speed_unit"],
+                            reading["wind_direction"],
+                            reading["active_power_mw"],
+                            reading["source_url"],
+                        )
+                        for reading in database_readings(old_fetch)
+                    ],
+                )
+
+            save_measurements_to_database(
+                database_readings(new_fetch), database, TEST_TURBINE
+            )
+
+            with sqlite3.connect(database) as connection:
+                old_speeds = connection.execute(
+                    "SELECT wind_speed_m_s FROM measurements "
+                    "WHERE fetched_at = ? ORDER BY station",
+                    (old_fetch,),
+                ).fetchall()
+                metadata_count = connection.execute(
+                    "SELECT COUNT(*) FROM fetch_metadata"
+                ).fetchone()[0]
+
+        self.assertAlmostEqual(old_speeds[0][0], 12.4 / 3.6)
+        self.assertEqual(metadata_count, 2)
 
     def test_integrates_power_between_readings_and_excludes_long_gaps(self):
         readings = [
@@ -152,17 +244,12 @@ class MeasurementDatabaseTests(unittest.TestCase):
         self.assertEqual([energy for _, energy in points], [0.0, 0.5, 0.5, 1.0])
 
     def test_writes_energy_plot_from_database_history(self):
-        readings = [
-            {
-                "fetched_at": fetched_at,
-                "station": "Station A",
-                "observed_at": fetched_at,
-                "wind_speed": 10.0,
-                "wind_speed_unit": "m/s",
-                "wind_direction": None,
-                "active_power_mw": 2.0,
-                "source_url": "https://example.com/measurements",
-            }
+        fetches = [
+            database_readings(
+                fetched_at,
+                speed_unit="m/s",
+                speeds=(10.0, 10.0, 10.0),
+            )
             for fetched_at in (
                 "2026-12-11T00:00:00+00:00",
                 "2026-12-11T00:15:00+00:00",
@@ -172,7 +259,8 @@ class MeasurementDatabaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             database = str(Path(temp_dir) / "measurements.sqlite")
             output = Path(temp_dir) / "energy.svg"
-            save_measurements_to_database(readings, database)
+            for readings in fetches:
+                save_measurements_to_database(readings, database, TEST_TURBINE)
             write_energy_history_svg(database, str(output))
             svg = output.read_text(encoding="utf-8")
 

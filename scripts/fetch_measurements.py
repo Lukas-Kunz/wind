@@ -68,6 +68,14 @@ def unit_from(value: object, label: str = "") -> str | None:
     return None
 
 
+def to_meters_per_second(speed: float, unit: object) -> float:
+    if unit == "m/s":
+        return speed
+    if unit == "km/h":
+        return speed / 3.6
+    raise ValueError(f"Unsupported wind-speed unit: {unit!r}")
+
+
 def direction_value(value: object) -> str | float | None:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return float(value)
@@ -345,9 +353,10 @@ def write_snapshot(
     readings: list[dict[str, object]],
     output: str,
     turbine: dict[str, object] | None = None,
+    fetched_at: str | None = None,
 ) -> None:
     payload = {
-        "fetched_at": utc_now(),
+        "fetched_at": fetched_at or utc_now(),
         "source_url": SOURCE_URL,
         "turbine": turbine,
         "measurements": readings,
@@ -362,7 +371,17 @@ def write_snapshot(
 def save_measurements_to_database(
     readings: list[dict[str, object]],
     database: str,
+    turbine: dict[str, object],
 ) -> None:
+    if (
+        len(readings) != EXPECTED_STATIONS
+        or len({str(reading["fetched_at"]) for reading in readings}) != 1
+        or len({str(reading["station"]).casefold() for reading in readings}) != EXPECTED_STATIONS
+    ):
+        raise ValueError(
+            f"Database writes require one fetch with {EXPECTED_STATIONS} distinct stations."
+        )
+
     database_path = Path(database)
     database_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(database_path)
@@ -376,6 +395,7 @@ def save_measurements_to_database(
                     observed_at TEXT NOT NULL,
                     wind_speed REAL NOT NULL,
                     wind_speed_unit TEXT,
+                    wind_speed_m_s REAL NOT NULL,
                     wind_direction NUMERIC,
                     active_power_mw REAL,
                     source_url TEXT NOT NULL,
@@ -383,17 +403,98 @@ def save_measurements_to_database(
                 )
                 """
             )
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_measurements_station_fetched_at
+                ON measurements (station, fetched_at)
+                """
+            )
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(measurements)")
+            }
+            if "wind_speed_m_s" not in columns:
+                connection.execute(
+                    "ALTER TABLE measurements ADD COLUMN wind_speed_m_s REAL"
+                )
+                connection.execute(
+                    """
+                    UPDATE measurements
+                    SET wind_speed_m_s = CASE wind_speed_unit
+                        WHEN 'm/s' THEN wind_speed
+                        WHEN 'km/h' THEN wind_speed / 3.6
+                        ELSE NULL
+                    END
+                    WHERE wind_speed_m_s IS NULL
+                    """
+                )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS fetch_metadata (
+                    fetched_at TEXT PRIMARY KEY,
+                    source_url TEXT NOT NULL,
+                    power_estimation_method TEXT NOT NULL,
+                    turbine_parameters_json TEXT NOT NULL
+                )
+                """
+            )
+            turbine_json = json.dumps(
+                turbine, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            )
+            power_estimation_method = str(turbine.get("estimation_method", "unknown"))
+            previous_fetches = connection.execute(
+                """
+                SELECT fetched_at, MIN(source_url)
+                FROM measurements
+                GROUP BY fetched_at
+                """
+            ).fetchall()
+            connection.executemany(
+                """
+                INSERT OR IGNORE INTO fetch_metadata (
+                    fetched_at, source_url, power_estimation_method, turbine_parameters_json
+                ) VALUES (?, ?, ?, ?)
+                """,
+                [
+                    (fetched_at, source_url, power_estimation_method, turbine_json)
+                    for fetched_at, source_url in previous_fetches
+                ],
+            )
+            prepared_readings = [
+                {
+                    **reading,
+                    "wind_speed_m_s": to_meters_per_second(
+                        float(reading["wind_speed"]), reading.get("wind_speed_unit")
+                    ),
+                }
+                for reading in readings
+            ]
             connection.executemany(
                 """
                 INSERT OR IGNORE INTO measurements (
                     fetched_at, station, observed_at, wind_speed,
-                    wind_speed_unit, wind_direction, active_power_mw, source_url
+                    wind_speed_unit, wind_speed_m_s, wind_direction,
+                    active_power_mw, source_url
                 ) VALUES (
                     :fetched_at, :station, :observed_at, :wind_speed,
-                    :wind_speed_unit, :wind_direction, :active_power_mw, :source_url
+                    :wind_speed_unit, :wind_speed_m_s, :wind_direction,
+                    :active_power_mw, :source_url
                 )
                 """,
-                readings,
+                prepared_readings,
+            )
+            reading = readings[0]
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO fetch_metadata (
+                    fetched_at, source_url, power_estimation_method, turbine_parameters_json
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (
+                    reading["fetched_at"],
+                    reading["source_url"],
+                    power_estimation_method,
+                    turbine_json,
+                ),
             )
     finally:
         connection.close()
@@ -798,7 +899,8 @@ def main() -> int:
         for reading in readings:
             wind_speed = float(reading["wind_speed"])
             unit = reading.get("wind_speed_unit")
-            wind_speed_m_s = wind_speed if unit == "m/s" else wind_speed / 3.6
+            wind_speed_m_s = to_meters_per_second(wind_speed, unit)
+            reading["wind_speed_m_s"] = wind_speed_m_s
             reading["active_power_mw"] = active_power_mw(
                 wind_speed_m_s,
                 rated_power_mw=args.rated_power_mw,
@@ -822,10 +924,10 @@ def main() -> int:
                 "Rotor diameter and power curve are not published and are configurable assumptions."
             ),
         }
-        write_snapshot(readings, args.output, turbine)
-        save_measurements_to_database(readings, args.database)
+        fetched_at = str(readings[0]["fetched_at"])
+        write_snapshot(readings, args.output, turbine, fetched_at)
+        save_measurements_to_database(readings, args.database, turbine)
         write_energy_history_svg(args.database, args.energy_history_output)
-        fetched_at = utc_now()
         write_markdown(readings, args.markdown_output, fetched_at, turbine)
         write_power_curve_svg(readings, args.power_curve_output, turbine)
     except (OSError, URLError, ValueError) as error:
