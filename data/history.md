@@ -1,15 +1,18 @@
 # Wind measurement history
 
-_Generated: 2026-12-11T16:20:51+00:00_
+_Generated: 2026-12-11T16:25:39+00:00_
 
-Database total: **213 measurement points** across **71 fetches**.
-This table shows the newest **71 fetches** (213 points).
+Database total: **216 measurement points** across **72 fetches**.
+This table shows the newest **72 fetches** (216 points).
 
 `fetched_at` is UTC. `observed_at` is preserved as returned by the source; the source currently provides no timezone.
 Wind speed includes the source value and its unit, plus a normalized m/s value. `active_power_mw` is an estimate; its per-fetch turbine assumptions are in `fetch_metadata` in the SQLite database.
 
 | Fetched at (UTC) | Station | Observed at (source) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |
 |---|---|---|---:|---:|---:|---|
+| 2026-12-11T16:25:39+00:00 | Ossingen | 2026-12-11 16:10:00 | 10.4 km/h | 2.889 | 0.000 | — |
+| 2026-12-11T16:25:39+00:00 | Rickenbach | 2026-12-11 16:10:00 | 14.4 km/h | 4.000 | 0.277 | — |
+| 2026-12-11T16:25:39+00:00 | Zünikon (Gemeinde Wiesendangen) | 2026-12-11 16:10:00 | 25.6 km/h | 7.111 | 1.557 | — |
 | 2026-12-11T16:20:50+00:00 | Ossingen | 2026-12-11 16:10:00 | 10.4 km/h | 2.889 | 0.000 | — |
 | 2026-12-11T16:20:50+00:00 | Rickenbach | 2026-12-11 16:10:00 | 14.4 km/h | 4.000 | 0.277 | — |
 | 2026-12-11T16:20:50+00:00 | Zünikon (Gemeinde Wiesendangen) | 2026-12-11 16:10:00 | 25.6 km/h | 7.111 | 1.557 | — |
