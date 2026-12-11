@@ -6,10 +6,12 @@ from pathlib import Path
 
 from scripts.fetch_measurements import (
     active_power_mw,
+    cumulative_energy_points,
     extract_measurements,
     format_markdown,
     power_curve_svg,
     save_measurements_to_database,
+    write_energy_history_svg,
 )
 
 
@@ -133,6 +135,47 @@ class MeasurementDatabaseTests(unittest.TestCase):
                 ).fetchall()
 
         self.assertEqual(rows, [("Station A", 12.4, "NW"), ("Station B", 8.0, None)])
+
+    def test_integrates_power_between_readings_and_excludes_long_gaps(self):
+        readings = [
+            ("2026-12-11T00:00:00+00:00", 1.0),
+            ("2026-12-11T00:15:00+00:00", 3.0),
+            ("2026-12-11T01:00:00+00:00", 3.0),
+            ("2026-12-11T01:15:00+00:00", 1.0),
+        ]
+
+        points = cumulative_energy_points(readings)
+
+        self.assertEqual([energy for _, energy in points], [0.0, 0.5, 0.5, 1.0])
+
+    def test_writes_energy_plot_from_database_history(self):
+        readings = [
+            {
+                "fetched_at": fetched_at,
+                "station": "Station A",
+                "observed_at": fetched_at,
+                "wind_speed": 10.0,
+                "wind_speed_unit": "m/s",
+                "wind_direction": None,
+                "active_power_mw": 2.0,
+                "source_url": "https://example.com/measurements",
+            }
+            for fetched_at in (
+                "2026-12-11T00:00:00+00:00",
+                "2026-12-11T00:15:00+00:00",
+            )
+        ]
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            database = str(Path(temp_dir) / "measurements.sqlite")
+            output = Path(temp_dir) / "energy.svg"
+            save_measurements_to_database(readings, database)
+            write_energy_history_svg(database, str(output))
+            svg = output.read_text(encoding="utf-8")
+
+        self.assertIn("Estimated cumulative energy production", svg)
+        self.assertIn("Energy (MWh)", svg)
+        self.assertIn("<polyline", svg)
 
 
 if __name__ == "__main__":

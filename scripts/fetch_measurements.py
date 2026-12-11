@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from html import escape, unescape
 from html.parser import HTMLParser
-from html import unescape
 import json
 import re
 import sqlite3
@@ -35,6 +35,7 @@ DEFAULT_AIR_DENSITY_KG_M3 = 1.225
 DEFAULT_POWER_COEFFICIENT = 0.40
 DEFAULT_CUT_IN_M_S = 3.0
 DEFAULT_CUT_OUT_M_S = 25.0
+MAX_INTEGRATION_GAP_MINUTES = 30
 
 
 def utc_now() -> str:
@@ -398,6 +399,136 @@ def save_measurements_to_database(
         connection.close()
 
 
+def cumulative_energy_points(
+    records: list[tuple[str, float]],
+    max_gap_minutes: int = MAX_INTEGRATION_GAP_MINUTES,
+) -> list[tuple[datetime, float]]:
+    points: list[tuple[datetime, float]] = []
+    previous_time: datetime | None = None
+    previous_power: float | None = None
+    cumulative_energy_mwh = 0.0
+
+    for fetched_at, power_mw in records:
+        timestamp = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        timestamp = timestamp.astimezone(timezone.utc)
+
+        if previous_time is not None and previous_power is not None:
+            elapsed_hours = (timestamp - previous_time).total_seconds() / 3600
+            if 0 < elapsed_hours <= max_gap_minutes / 60:
+                cumulative_energy_mwh += (previous_power + power_mw) / 2 * elapsed_hours
+
+        points.append((timestamp, cumulative_energy_mwh))
+        previous_time = timestamp
+        previous_power = power_mw
+
+    return points
+
+
+def write_energy_history_svg(database: str, output: str) -> None:
+    with sqlite3.connect(database) as connection:
+        rows = connection.execute(
+            """
+            SELECT station, fetched_at, active_power_mw
+            FROM measurements
+            WHERE active_power_mw IS NOT NULL
+            ORDER BY station, fetched_at
+            """
+        ).fetchall()
+
+    records_by_station: dict[str, list[tuple[str, float]]] = {}
+    for station, fetched_at, power_mw in rows:
+        records_by_station.setdefault(station, []).append((fetched_at, power_mw))
+    series = {
+        station: cumulative_energy_points(records)
+        for station, records in records_by_station.items()
+    }
+
+    width, height = 960, 500
+    left, right, top, bottom = 90, 920, 60, 390
+    colors = ["#0077b6", "#d62828", "#2a9d8f", "#f77f00", "#6a4c93"]
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" '
+        'aria-label="Estimated cumulative wind energy by station">',
+        '<rect width="100%" height="100%" fill="white"/>',
+        '<text x="480" y="30" text-anchor="middle" font-family="sans-serif" '
+        'font-size="18" font-weight="bold">Estimated cumulative energy production</text>',
+    ]
+
+    plotted_series = {
+        station: points for station, points in series.items() if len(points) >= 2
+    }
+    if not plotted_series:
+        parts.append(
+            '<text x="480" y="230" text-anchor="middle" font-family="sans-serif" '
+            'font-size="16" fill="#52646f">Collecting history; the chart will appear '
+            'after at least two readings are saved.</text>'
+        )
+    else:
+        all_points = [point for points in plotted_series.values() for point in points]
+        start_time = min(point[0] for point in all_points)
+        end_time = max(point[0] for point in all_points)
+        time_span = max((end_time - start_time).total_seconds(), 1)
+        max_energy = max(point[1] for point in all_points)
+        energy_scale = max(max_energy, 1.0)
+
+        def x(timestamp: datetime) -> float:
+            elapsed = (timestamp - start_time).total_seconds()
+            return left + elapsed / time_span * (right - left)
+
+        def y(energy_mwh: float) -> float:
+            return bottom - energy_mwh / energy_scale * (bottom - top)
+
+        for index in range(5):
+            value = energy_scale * index / 4
+            grid_y = y(value)
+            parts.append(
+                f'<line x1="{left}" y1="{grid_y:.1f}" x2="{right}" y2="{grid_y:.1f}" '
+                'stroke="#e1e9ed"/>'
+                f'<text x="{left - 10}" y="{grid_y + 4:.1f}" text-anchor="end" '
+                f'font-family="sans-serif" font-size="12">{value:.2f}</text>'
+            )
+
+        parts.extend([
+            f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#333"/>',
+            f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#333"/>',
+            f'<text x="22" y="{(top + bottom) / 2}" text-anchor="middle" '
+            f'transform="rotate(-90 22 {(top + bottom) / 2})" '
+            'font-family="sans-serif" font-size="13">Energy (MWh)</text>',
+            f'<text x="{left}" y="{bottom + 24}" text-anchor="start" '
+            f'font-family="sans-serif" font-size="12">'
+            f'{start_time.strftime("%Y-%m-%d %H:%M")} UTC</text>',
+            f'<text x="{right}" y="{bottom + 24}" text-anchor="end" '
+            f'font-family="sans-serif" font-size="12">'
+            f'{end_time.strftime("%Y-%m-%d %H:%M")} UTC</text>',
+        ])
+
+        for index, (station, points) in enumerate(sorted(plotted_series.items())):
+            color = colors[index % len(colors)]
+            coordinates = " ".join(
+                f"{x(timestamp):.1f},{y(energy):.1f}"
+                for timestamp, energy in points
+            )
+            parts.append(
+                f'<polyline points="{coordinates}" fill="none" stroke="{color}" '
+                'stroke-width="3" stroke-linejoin="round"/>'
+            )
+            legend_x = left + index * 250
+            parts.extend([
+                f'<line x1="{legend_x}" y1="{bottom + 60}" '
+                f'x2="{legend_x + 24}" y2="{bottom + 60}" stroke="{color}" stroke-width="3"/>',
+                f'<text x="{legend_x + 32}" y="{bottom + 64}" '
+                f'font-family="sans-serif" font-size="12">{escape(station)}</text>',
+            ])
+
+    parts.append("</svg>")
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text("\n".join(parts), encoding="utf-8")
+
+
 def active_power_mw(
     wind_speed_m_s: float,
     rated_power_mw: float = DEFAULT_RATED_POWER_MW,
@@ -608,6 +739,7 @@ def main() -> int:
     argument_parser.add_argument("--markdown-output", default="data/latest.md")
     argument_parser.add_argument("--power-curve-output", default="data/power_curve.svg")
     argument_parser.add_argument("--database", default="data/measurements.sqlite")
+    argument_parser.add_argument("--energy-history-output", default="data/energy_history.svg")
     argument_parser.add_argument("--rated-power-mw", type=float, default=DEFAULT_RATED_POWER_MW)
     argument_parser.add_argument("--rotor-diameter-m", type=float, default=DEFAULT_ROTOR_DIAMETER_M)
     argument_parser.add_argument("--hub-height-m", type=float, default=DEFAULT_HUB_HEIGHT_M)
@@ -662,6 +794,7 @@ def main() -> int:
         }
         write_snapshot(readings, args.output, turbine)
         save_measurements_to_database(readings, args.database)
+        write_energy_history_svg(args.database, args.energy_history_output)
         fetched_at = utc_now()
         write_markdown(readings, args.markdown_output, fetched_at, turbine)
         write_power_curve_svg(readings, args.power_curve_output, turbine)
@@ -673,7 +806,8 @@ def main() -> int:
         return 1
     print(
         f"Saved readings for {len(readings)} stations to {args.output} "
-        f"and {args.markdown_output}; history stored in {args.database}"
+        f"and {args.markdown_output}; history stored in {args.database} "
+        f"and plotted in {args.energy_history_output}"
     )
     return 0
 

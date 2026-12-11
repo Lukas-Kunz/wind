@@ -101,6 +101,12 @@
       <img class="graph" id="graph" src="power_curve.svg" alt="Wind turbine power curve and current station operating points">
     </section>
 
+    <section class="card" aria-labelledby="energy-heading">
+      <h2 id="energy-heading">Estimated energy production</h2>
+      <img class="graph" id="energy-graph" src="energy_history.svg" alt="Cumulative estimated energy production by station over time">
+      <p>Energy is estimated by integrating historical power readings. Gaps longer than 30 minutes are excluded.</p>
+    </section>
+
     <p class="source" id="source"></p>
   </main>
 
@@ -110,6 +116,7 @@
       const readings = document.getElementById("readings");
       const source = document.getElementById("source");
       const graph = document.getElementById("graph");
+      const energyGraph = document.getElementById("energy-graph");
 
       try {
         const response = await fetch(`latest.json?ts=${Date.now()}`, { cache: "no-store" });
@@ -135,6 +142,7 @@
         }
 
         graph.src = `power_curve.svg?ts=${Date.now()}`;
+        energyGraph.src = `energy_history.svg?ts=${Date.now()}`;
         if (payload.source_url) {
           const link = document.createElement("a");
           link.href = payload.source_url;

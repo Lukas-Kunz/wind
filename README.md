@@ -9,6 +9,10 @@ workflow run; the database is published alongside the live page at
 [`measurements.sqlite`](https://lukas-kunz.github.io/wind/measurements.sqlite).
 The `measurements` table is keyed by fetch time and station, and includes the
 observed time, speed, unit, direction, estimated power, and source URL.
+The live page also plots cumulative estimated energy in MWh at
+[`energy_history.svg`](https://lukas-kunz.github.io/wind/energy_history.svg),
+integrating adjacent power readings with the trapezoidal rule. Gaps longer than
+30 minutes are excluded from the estimate.
 The table includes an SVG power curve at [`data/power_curve.svg`](data/power_curve.svg)
 showing current station operating points against wind speed in both km/h and m/s.
 
