@@ -630,6 +630,85 @@ def write_energy_history_svg(database: str, output: str) -> None:
     output_path.write_text("\n".join(parts), encoding="utf-8")
 
 
+def write_history_markdown(
+    database: str,
+    output: str,
+    max_fetches: int = 100,
+) -> None:
+    with sqlite3.connect(database) as connection:
+        row_count, fetch_count = connection.execute(
+            "SELECT COUNT(*), COUNT(DISTINCT fetched_at) FROM measurements"
+        ).fetchone()
+        rows = connection.execute(
+            """
+            SELECT fetched_at, station, observed_at, wind_speed, wind_speed_unit,
+                   wind_speed_m_s, active_power_mw, wind_direction
+            FROM measurements
+            WHERE fetched_at IN (
+                SELECT fetched_at
+                FROM measurements
+                GROUP BY fetched_at
+                ORDER BY fetched_at DESC
+                LIMIT ?
+            )
+            ORDER BY fetched_at DESC, station COLLATE NOCASE
+            """,
+            (max_fetches,),
+        ).fetchall()
+        source_url = connection.execute(
+            "SELECT source_url FROM measurements ORDER BY fetched_at DESC LIMIT 1"
+        ).fetchone()
+
+    shown_fetches = len({row[0] for row in rows})
+    fetch_word = "fetch" if fetch_count == 1 else "fetches"
+    shown_fetch_word = "fetch" if shown_fetches == 1 else "fetches"
+    point_word = "point" if row_count == 1 else "points"
+    lines = [
+        "# Wind measurement history",
+        "",
+        f"_Generated: {utc_now()}_",
+        "",
+        f"Database total: **{row_count} measurement {point_word}** across "
+        f"**{fetch_count} {fetch_word}**.",
+        f"This table shows the newest **{shown_fetches} {shown_fetch_word}** "
+        f"({len(rows)} points).",
+        "",
+        "`fetched_at` is UTC. `observed_at` is preserved as returned by the source; "
+        "the source currently provides no timezone.",
+        "Wind speed includes the source value and its unit, plus a normalized m/s value. "
+        "`active_power_mw` is an estimate; its per-fetch turbine assumptions are in "
+        "`fetch_metadata` in the SQLite database.",
+        "",
+        "| Fetched at (UTC) | Station | Observed at (source) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |",
+        "|---|---|---|---:|---:|---:|---|",
+    ]
+    for fetched_at, station, observed_at, speed, unit, speed_m_s, power, direction in rows:
+        source_speed = f"{speed:g} {unit}" if unit else f"{speed:g} (unit unknown)"
+        direction_text = (
+            f"{direction:g}°"
+            if isinstance(direction, (int, float))
+            else (str(direction) if direction else "—")
+        )
+        values = (
+            fetched_at,
+            station,
+            observed_at,
+            source_speed,
+            f"{speed_m_s:.3f}" if speed_m_s is not None else "—",
+            f"{power:.3f}" if power is not None else "—",
+            direction_text,
+        )
+        cells = [str(value).replace("|", r"\|").replace("\n", " ") for value in values]
+        lines.append("| " + " | ".join(cells) + " |")
+    if source_url:
+        lines.extend(["", f"Source: [{source_url[0]}]({source_url[0]})"])
+    lines.append("")
+
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def active_power_mw(
     wind_speed_m_s: float,
     rated_power_mw: float = DEFAULT_RATED_POWER_MW,
@@ -871,6 +950,7 @@ def main() -> int:
     argument_parser.add_argument("--power-curve-output", default="data/power_curve.svg")
     argument_parser.add_argument("--database", default="data/measurements.sqlite")
     argument_parser.add_argument("--energy-history-output", default="data/energy_history.svg")
+    argument_parser.add_argument("--history-markdown-output", default="data/history.md")
     argument_parser.add_argument("--rated-power-mw", type=float, default=DEFAULT_RATED_POWER_MW)
     argument_parser.add_argument("--rotor-diameter-m", type=float, default=DEFAULT_ROTOR_DIAMETER_M)
     argument_parser.add_argument("--hub-height-m", type=float, default=DEFAULT_HUB_HEIGHT_M)
@@ -928,6 +1008,7 @@ def main() -> int:
         write_snapshot(readings, args.output, turbine, fetched_at)
         save_measurements_to_database(readings, args.database, turbine)
         write_energy_history_svg(args.database, args.energy_history_output)
+        write_history_markdown(args.database, args.history_markdown_output)
         write_markdown(readings, args.markdown_output, fetched_at, turbine)
         write_power_curve_svg(readings, args.power_curve_output, turbine)
     except (OSError, URLError, ValueError) as error:

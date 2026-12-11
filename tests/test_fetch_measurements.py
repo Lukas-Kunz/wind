@@ -13,6 +13,7 @@ from scripts.fetch_measurements import (
     save_measurements_to_database,
     to_meters_per_second,
     write_energy_history_svg,
+    write_history_markdown,
 )
 
 TEST_TURBINE = {
@@ -267,6 +268,24 @@ class MeasurementDatabaseTests(unittest.TestCase):
         self.assertIn("Estimated cumulative energy production", svg)
         self.assertIn("Energy (MWh)", svg)
         self.assertIn("<polyline", svg)
+
+    def test_writes_readable_history_markdown_from_database(self):
+        readings = database_readings("2026-12-11T09:30:00+00:00")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            database = str(Path(temp_dir) / "measurements.sqlite")
+            output = Path(temp_dir) / "history.md"
+            save_measurements_to_database(readings, database, TEST_TURBINE)
+            write_history_markdown(database, str(output))
+            markdown = output.read_text(encoding="utf-8")
+
+        self.assertIn("3 measurement points", markdown)
+        self.assertIn("across **1 fetch**", markdown)
+        self.assertIn("| Fetched at (UTC) | Station |", markdown)
+        self.assertIn("| 2026-12-11T09:30:00+00:00 | Station A |", markdown)
+        self.assertIn("| 12.4 km/h | 3.444 |", markdown)
+        self.assertIn("| 0.177 | NW |", markdown)
+        self.assertIn("source currently provides no timezone", markdown)
 
 
 if __name__ == "__main__":

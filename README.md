@@ -6,6 +6,8 @@ every five minutes and stores the latest readings from three stations in
 Changes to the workflow, fetcher, or live page on `main` also trigger an
 immediate run; the workflow's data-only commits do not retrigger it.
 The latest readings are also rendered as a table in [`data/latest.md`](data/latest.md).
+The history is also exported as a Markdown table in [`data/history.md`](data/history.md),
+showing the latest 100 fetches and the total database size.
 Every successful fetch also appends each station's reading to the SQLite history
 database at `data/measurements.sqlite`. The database retains readings from the
 first database-enabled run; it is not backfilled with older source data. It is
