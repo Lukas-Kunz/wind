@@ -1,14 +1,14 @@
 # Zürichwind current measurements
 
-_Fetched: 2026-12-12T17:50:42+00:00_
+_Fetched: 2026-12-12T17:55:42+00:00_
 
 _Estimated active power: 5 MW rated, 150 m rotor, 125 m hub height, 0.4 power coefficient._
 
 | Station | Wind speed | Active power | Direction | Observed at |
 |---|---:|---:|---:|---|
-| Ossingen | 13.3 km/h | 0.218 MW | — | 2026-12-12 17:40:00 |
-| Rickenbach | 22.7 km/h | 1.085 MW | — | 2026-12-12 17:40:00 |
-| Zünikon (Gemeinde Wiesendangen) | 24.8 km/h | 1.415 MW | — | 2026-12-12 17:30:00 |
+| Ossingen | 13.3 km/h | 0.218 MW | — | 2026-12-12 17:50:00 |
+| Rickenbach | 22.3 km/h | 1.029 MW | — | 2026-12-12 17:50:00 |
+| Zünikon (Gemeinde Wiesendangen) | 24.1 km/h | 1.299 MW | — | 2026-12-12 17:50:00 |
 
 ## Power curve
 
