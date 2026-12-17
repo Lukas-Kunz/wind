@@ -1,8 +1,8 @@
 # Wind measurement history
 
-_Generated: 2026-12-17T18:25:41+00:00_
+_Generated: 2026-12-17T18:31:25+00:00_
 
-Database total: **5439 measurement points** across **1813 fetches**.
+Database total: **5442 measurement points** across **1814 fetches**.
 This table shows the newest **100 fetches** (300 points).
 
 `fetched_at` is UTC. `observed_at` is preserved as returned by the source; the source currently provides no timezone.
@@ -10,6 +10,9 @@ Wind speed includes the source value and its unit, plus a normalized m/s value. 
 
 | Fetched at (UTC) | Station | Observed at (source) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |
 |---|---|---|---:|---:|---:|---|
+| 2026-12-17T18:31:24+00:00 | Ossingen | 2026-12-17 18:30:00 | 6.1 km/h | 1.694 | 0.000 | — |
+| 2026-12-17T18:31:24+00:00 | Rickenbach | 2026-12-17 18:30:00 | 8.3 km/h | 2.306 | 0.000 | — |
+| 2026-12-17T18:31:24+00:00 | Zünikon (Gemeinde Wiesendangen) | 2026-12-17 18:30:00 | 23.4 km/h | 6.500 | 1.189 | — |
 | 2026-12-17T18:25:40+00:00 | Ossingen | 2026-12-17 18:20:00 | 7.9 km/h | 2.194 | 0.000 | — |
 | 2026-12-17T18:25:40+00:00 | Rickenbach | 2026-12-17 18:20:00 | 8.3 km/h | 2.306 | 0.000 | — |
 | 2026-12-17T18:25:40+00:00 | Zünikon (Gemeinde Wiesendangen) | 2026-12-17 18:20:00 | 24.8 km/h | 6.889 | 1.415 | — |
@@ -307,8 +310,5 @@ Wind speed includes the source value and its unit, plus a normalized m/s value. 
 | 2026-12-17T10:15:56+00:00 | Ossingen | 2026-12-17 10:00:00 | 2.2 km/h | 0.611 | 0.000 | — |
 | 2026-12-17T10:15:56+00:00 | Rickenbach | 2026-12-17 10:00:00 | 5.4 km/h | 1.500 | 0.000 | — |
 | 2026-12-17T10:15:56+00:00 | Zünikon (Gemeinde Wiesendangen) | 2026-12-17 10:00:00 | 20.9 km/h | 5.806 | 0.847 | — |
-| 2026-12-17T10:10:48+00:00 | Ossingen | 2026-12-17 10:00:00 | 2.2 km/h | 0.611 | 0.000 | — |
-| 2026-12-17T10:10:48+00:00 | Rickenbach | 2026-12-17 10:00:00 | 5.4 km/h | 1.500 | 0.000 | — |
-| 2026-12-17T10:10:48+00:00 | Zünikon (Gemeinde Wiesendangen) | 2026-12-17 10:00:00 | 20.9 km/h | 5.806 | 0.847 | — |
 
 Source: [https://www.zuerichwind.ch/de/zuerichwind/windprojekte/windmessungen.html](https://www.zuerichwind.ch/de/zuerichwind/windprojekte/windmessungen.html)
