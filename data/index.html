@@ -67,6 +67,35 @@
       height: auto;
       background: white;
     }
+    .histogram {
+      padding: 4px 20px 20px;
+    }
+    .histogram h2 {
+      color: #005b87;
+    }
+    .histogram-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 0;
+      border: 0;
+    }
+    .station-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .histogram-summary,
+    .histogram-status {
+      color: #52646f;
+      font-size: 0.95rem;
+    }
+    #wind-speed-histogram {
+      display: block;
+      width: 100%;
+      background: white;
+    }
     .explanation {
       padding: 4px 20px 16px;
     }
@@ -79,6 +108,14 @@
     .model-note {
       color: #52646f;
       font-size: 0.95rem;
+    }
+    .period-picker {
+      padding: 4px 16px 12px;
+    }
+    .period-picker label {
+      margin-right: 8px;
+      color: #33515f;
+      font-weight: 600;
     }
     .source {
       margin: 14px 0 0;
@@ -102,7 +139,7 @@
               <th>Station</th>
               <th>Wind speed</th>
               <th>Active power</th>
-              <th>Observed at</th>
+              <th>Observed at (source; timezone unknown)</th>
             </tr>
           </thead>
           <tbody id="readings"></tbody>
@@ -131,23 +168,504 @@
       <p>Energy is estimated by integrating historical power readings. Gaps longer than 30 minutes are excluded.</p>
     </section>
 
+    <section class="card" aria-labelledby="energy-period-heading">
+      <h2 id="energy-period-heading">Estimated energy production by period</h2>
+      <div class="period-picker">
+        <label for="energy-period-selector">Time period</label>
+        <select id="energy-period-selector">
+          <option value="24h">Last 24 hours (hourly)</option>
+          <option value="7d">Last 7 days (daily)</option>
+          <option value="12m">Last 12 months (monthly)</option>
+        </select>
+      </div>
+      <img class="graph" id="energy-period-graph" src="energy_last_24_hours.svg" alt="Grouped vertical bars showing estimated hourly energy production by station over the last 24 hours">
+      <p>The 24-hour view has hourly bars, the 7-day view daily bars, and the 12-month view monthly bars. All periods end at the latest fetch; the current month is partial. Hatched gray marks indicate missing data, thin colored marks at zero indicate valid measurements with 0 MWh, and intervals longer than 30 minutes are omitted. Hover over a bar for its energy and valid coverage.</p>
+    </section>
+
+    <section class="card" aria-labelledby="power-price-heading">
+      <h2 id="power-price-heading">Estimated wind power and Swiss day-ahead prices</h2>
+      <img class="graph" id="power-price-graph" src="power_and_price_last_24_hours.svg" alt="Line chart showing estimated power at each station and Swiss day-ahead electricity prices over the last 24 hours">
+      <p>Station power estimates use the left axis; Swiss day-ahead prices (EUR/MWh) use the right axis. The price line follows market delivery intervals; wind-data gaps longer than 30 minutes appear as breaks. Wind power is estimated, not metered, and spot-price values do not include costs, contracts, or subsidies. Prices are sourced from Energy-Charts (CH, CC BY 4.0; Bundesnetzagentur / SMARD).</p>
+    </section>
+
+    <section class="card" aria-labelledby="revenue-heading">
+      <h2 id="revenue-heading">Estimated gross spot-market revenue</h2>
+      <div class="period-picker">
+        <label for="revenue-period-selector">Time period</label>
+        <select id="revenue-period-selector">
+          <option value="24h">Last 24 hours (hourly)</option>
+          <option value="7d">Last 7 days (daily)</option>
+          <option value="12m">Last 12 months (monthly)</option>
+        </select>
+      </div>
+      <img class="graph" id="revenue-graph" src="estimated_revenue_last_24_hours.svg" alt="Grouped hourly bars showing estimated gross spot-market revenue for one reference turbine at each station over the last 24 hours">
+      <p>The selected period sets the bar resolution: hourly for 24 hours, daily for 7 days, and monthly for 12 months (the current month is partial). Each bar shows estimated reference-turbine energy multiplied by the Swiss day-ahead price for its delivery intervals; negative revenue extends below zero. Hatched bars mark no valid wind/price overlap, while thin colored marks indicate valid data with EUR 0. Hover for a bar's value and valid coverage; the legend shows each station's total and coverage. This is gross spot-market value, not profit or a forecast.</p>
+    </section>
+
+    <section class="card" aria-labelledby="financial-context-heading">
+      <div class="explanation">
+        <h2 id="financial-context-heading">Market value and financial benchmarks</h2>
+        <p>Capture price is gross spot-market value divided by estimated energy during intervals with both valid wind and price data. It is an energy-weighted price, not the average of hourly prices.</p>
+      </div>
+      <img class="graph" id="financial-comparison-graph" src="financial_comparison.svg" alt="Horizontal comparison with explanatory notes on indicative project economics and possible end-customer price effects">
+      <p class="model-note">EUR and USD values are converted to CHF using the ECB reference rate shown in the plot. The conversion does not adjust for inflation; the LCOE benchmark is from 2023.</p>
+      <p class="model-note"><strong>Interpretation:</strong> A capture price above LCOE is a potentially favorable gross signal only if the period is representative and a real Swiss project's costs are comparable. More wind could theoretically reduce the wholesale energy component by displacing higher-cost supply; it could also lower its own capture price. This plot does not model market displacement or the effect on the complete household bill.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>Valid estimated energy</th>
+              <th>Valid coverage</th>
+              <th>Gross market value</th>
+              <th>Capture price</th>
+            </tr>
+          </thead>
+          <tbody id="financial-summary"></tbody>
+        </table>
+      </div>
+      <p class="model-note" id="financial-summary-status" aria-live="polite">Loading financial summary…</p>
+      <div class="explanation">
+        <h3>Capture price across all available records</h3>
+        <p>This aggregate covers the full saved wind-measurement history, not just the selected chart period.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>Valid estimated energy</th>
+              <th>Valid coverage</th>
+              <th>Gross market value</th>
+              <th>Capture price</th>
+            </tr>
+          </thead>
+          <tbody id="all-history-summary"></tbody>
+        </table>
+      </div>
+      <p class="model-note" id="all-history-status" aria-live="polite">Loading all-history capture prices…</p>
+      <div class="explanation">
+        <p><strong>Production-cost benchmark:</strong> The <a id="lcoe-source-link" href="https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2024/Sep/IRENA_Renewable_power_generation_costs_in_2023.pdf" target="_blank" rel="noopener noreferrer">IRENA report</a> gives <span id="lcoe-benchmark-description">a European onshore-wind LCOE benchmark for 2023.</span> This is an international benchmark for projects commissioned in that year, not a Swiss project-specific cost.</p>
+        <p><strong>Household tariff reference:</strong> <a href="https://www.strompreis.elcom.admin.ch/" target="_blank" rel="noopener noreferrer">ElCom</a>'s current H4 standard-product total tariff for each station's municipality is shown below. It is a household retail tariff, not the price received by a wind producer.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Station</th>
+                <th>Municipality</th>
+                <th>Tariff period</th>
+                <th>ElCom total (Rp/kWh)</th>
+                <th>Equivalent (CHF/MWh)</th>
+              </tr>
+            </thead>
+            <tbody id="household-tariffs"></tbody>
+          </table>
+        </div>
+        <p class="model-note" id="household-tariff-status" aria-live="polite">Loading ElCom tariffs…</p>
+        <p class="model-note">The plot's exchange-rate conversion does not adjust for inflation or reconcile the different reference years. The household tariff is not producer revenue; none of these figures establishes profit, break-even, or customer savings. Generation and market values are model estimates for an illustrative reference turbine; actual project costs, contracts, grid charges, taxes, and subsidies are not modeled.</p>
+      </div>
+    </section>
+
+    <section class="card histogram" aria-labelledby="wind-speed-heading">
+      <h2 id="wind-speed-heading">Historical wind speed distribution</h2>
+      <p>Compare wind speeds across stations. Each value is weighted by the time until the next successful fetch, in 5-minute equivalents. Intervals over 30 minutes are omitted; the latest value contributes one nominal 5-minute interval.</p>
+      <fieldset class="histogram-controls" id="speed-unit-controls">
+        <legend>Speed unit</legend>
+        <label class="station-toggle"><input type="radio" name="speed-unit" value="m/s" checked> m/s</label>
+        <label class="station-toggle"><input type="radio" name="speed-unit" value="km/h"> km/h</label>
+      </fieldset>
+      <fieldset class="histogram-controls" id="histogram-controls">
+        <legend>Stations</legend>
+      </fieldset>
+      <p class="histogram-summary" id="histogram-summary">Loading wind-speed history…</p>
+      <canvas id="wind-speed-histogram" role="img" aria-label="Histogram of historical wind speeds by station"></canvas>
+      <p class="histogram-status" id="histogram-status" aria-live="polite"></p>
+    </section>
+
     <p class="source" id="source"></p>
   </main>
 
   <script>
+    const histogramColors = new Map([
+      ["Ossingen", "#0077b6"],
+      ["Rickenbach", "#d62828"],
+      ["Zünikon (Gemeinde Wiesendangen)", "#2a9d8f"],
+    ]);
+    const fallbackHistogramColors = ["#0077b6", "#d62828", "#2a9d8f"];
+    const zurichDateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Zurich",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    let histogramData;
+    let financialComparisonData;
+
+    function formatNumber(value, maximumFractionDigits = 2) {
+      return new Intl.NumberFormat("en-GB", { maximumFractionDigits }).format(value);
+    }
+
+    function renderCaptureSummary(tableBody, summary) {
+      tableBody.replaceChildren();
+      if (!summary || !Array.isArray(summary.stations) || !summary.stations.length) {
+        return false;
+      }
+      for (const station of summary.stations) {
+        const row = document.createElement("tr");
+        const values = [
+          station.name,
+          `${formatNumber(station.energy_mwh, 3)} MWh`,
+          `${formatNumber(station.valid_hours)} h`,
+          `EUR ${formatNumber(station.gross_market_value_eur)}`,
+          station.capture_price_eur_mwh == null
+            ? "—"
+            : `EUR ${formatNumber(station.capture_price_eur_mwh)}/MWh`,
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        }
+        tableBody.appendChild(row);
+      }
+      return true;
+    }
+
+    function renderFinancialComparison() {
+      if (!financialComparisonData) return;
+      const period = document.getElementById("revenue-period-selector").value;
+      const benchmark = financialComparisonData.lcoe_benchmark;
+      if (benchmark) {
+        document.getElementById("lcoe-source-link").textContent =
+          `IRENA ${benchmark.year} report`;
+        document.getElementById("lcoe-benchmark-description").textContent =
+          `${benchmark.region} ${benchmark.technology}: USD ${formatNumber(
+            benchmark.low_usd_mwh,
+            0,
+          )}–${formatNumber(benchmark.high_usd_mwh, 0)}/MWh (${
+            benchmark.range_percentiles[0]
+          }th–${benchmark.range_percentiles[1]}th percentiles; weighted average USD ${
+            formatNumber(benchmark.weighted_average_usd_mwh, 0)
+          }/MWh).`;
+      }
+      const summaryBody = document.getElementById("financial-summary");
+      const summaryStatus = document.getElementById("financial-summary-status");
+      const summary = financialComparisonData.capture_price_periods?.[period];
+      if (!renderCaptureSummary(summaryBody, summary)) {
+        summaryStatus.textContent = "No station energy and price overlap is available for this period.";
+      } else {
+        summaryStatus.textContent = "Coverage can differ by station; only matching valid wind and price intervals are included.";
+      }
+      summaryStatus.className = "model-note";
+
+      const allHistoryBody = document.getElementById("all-history-summary");
+      const allHistoryStatus = document.getElementById("all-history-status");
+      const allHistory = financialComparisonData.capture_price_periods?.all;
+      if (renderCaptureSummary(allHistoryBody, allHistory)) {
+        allHistoryStatus.textContent = `Available period: ${
+          formatWebsiteTimestamp(allHistory.window_start_utc)
+        } to ${formatWebsiteTimestamp(allHistory.window_end_utc)} CET/CEST. Only intervals with valid wind and price data are included.`;
+      } else {
+        allHistoryStatus.textContent = "No all-history station energy and price overlap is available.";
+      }
+      allHistoryStatus.className = "model-note";
+
+      const tariffsBody = document.getElementById("household-tariffs");
+      const tariffStatus = document.getElementById("household-tariff-status");
+      tariffsBody.replaceChildren();
+      const tariffs = financialComparisonData.household_tariffs;
+      if (!Array.isArray(tariffs) || !tariffs.length) {
+        tariffStatus.textContent = "ElCom tariff data is not available yet.";
+        return;
+      }
+      tariffStatus.textContent = `Source: ElCom, H4 household category, standard product, total price component; cached tariff data is refreshed monthly.`;
+      tariffStatus.className = "model-note";
+      for (const tariff of tariffs) {
+        const row = document.createElement("tr");
+        const values = [
+          tariff.station,
+          tariff.municipality,
+          tariff.period,
+          formatNumber(tariff.price_rp_kwh, 3),
+          formatNumber(tariff.price_chf_mwh, 2),
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        }
+        tariffsBody.appendChild(row);
+      }
+    }
+
+    async function loadFinancialComparison() {
+      const summaryStatus = document.getElementById("financial-summary-status");
+      try {
+        const response = await fetch(`financial_comparison.json?ts=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        if (
+          !payload
+          || typeof payload.capture_price_periods !== "object"
+          || !Array.isArray(payload.household_tariffs)
+          || typeof payload.lcoe_benchmark !== "object"
+        ) {
+          throw new Error("Financial comparison data has an unexpected format.");
+        }
+        financialComparisonData = payload;
+        document.getElementById("financial-comparison-graph").src =
+          `financial_comparison.svg?ts=${Date.now()}`;
+        renderFinancialComparison();
+      } catch (error) {
+        summaryStatus.textContent = "Unable to load the financial comparison data.";
+        summaryStatus.className = "model-note error";
+        document.getElementById("household-tariff-status").textContent =
+          "Unable to load ElCom tariff data.";
+        console.error(error);
+      }
+    }
+
+    function formatWebsiteTimestamp(value, sourceTimeZoneUnknown = false) {
+      if (typeof value !== "string" || !value) return "—";
+      if (sourceTimeZoneUnknown && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
+        const sourceTimestamp = value.match(
+          /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/,
+        );
+        if (sourceTimestamp) {
+          const [, year, month, day, hour, minute] = sourceTimestamp;
+          return `${day}.${month}.${year}${hour ? ` ${hour}:${minute}` : ""}`;
+        }
+      }
+
+      const timestamp = new Date(value);
+      if (Number.isNaN(timestamp.getTime())) return value;
+      const parts = Object.fromEntries(
+        zurichDateTimeFormatter.formatToParts(timestamp).map(({ type, value: part }) => [type, part]),
+      );
+      return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
+    }
+
+    function renderHistogram() {
+      if (!histogramData) return;
+      const canvas = document.getElementById("wind-speed-histogram");
+      const controls = document.getElementById("histogram-controls");
+      const speedUnit = document.querySelector('input[name="speed-unit"]:checked').value;
+      const conversionFactor = speedUnit === "km/h" ? 3.6 : 1;
+      const context = canvas.getContext("2d");
+      const width = canvas.clientWidth;
+      const height = Math.max(300, Math.min(460, width * 0.48));
+      const pixelRatio = window.devicePixelRatio || 1;
+      canvas.style.height = `${height}px`;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      context.clearRect(0, 0, width, height);
+
+      const left = 58;
+      const right = width - 18;
+      const top = 18;
+      const bottom = height - 56;
+      const bins = histogramData.bin_starts_m_s;
+      const binWidth = histogramData.bin_width_m_s;
+      const visibleStations = histogramData.stations
+        .map((station, index) => ({
+          ...station,
+          color: histogramColors.get(station.name)
+            ?? fallbackHistogramColors[index % fallbackHistogramColors.length],
+          visible: controls.querySelectorAll("input")[index]?.checked ?? true,
+        }))
+        .filter((station) => station.visible);
+      const maxCount = Math.max(
+        1,
+        ...visibleStations.flatMap((station) => station.counts),
+      );
+      const xMin = bins.length ? bins[0] * conversionFactor : 0;
+      const xMax = bins.length
+        ? (bins[bins.length - 1] + binWidth) * conversionFactor
+        : 1;
+
+      context.font = "12px system-ui, sans-serif";
+      context.textAlign = "right";
+      context.textBaseline = "middle";
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = maxCount * tick / 4;
+        const y = bottom - (bottom - top) * tick / 4;
+        context.strokeStyle = "#e1e9ed";
+        context.beginPath();
+        context.moveTo(left, y);
+        context.lineTo(right, y);
+        context.stroke();
+        context.fillStyle = "#52646f";
+        context.fillText(value.toLocaleString(undefined, { maximumFractionDigits: 1 }), left - 8, y);
+      }
+
+      if (bins.length && visibleStations.length) {
+        const plotWidth = right - left;
+        const plotHeight = bottom - top;
+        for (const station of visibleStations) {
+          context.fillStyle = station.color;
+          context.globalAlpha = 0.48;
+          station.counts.forEach((count, index) => {
+            if (!count) return;
+            const x = left + (bins[index] * conversionFactor - xMin) / (xMax - xMin) * plotWidth;
+            const barWidth = binWidth * conversionFactor / (xMax - xMin) * plotWidth;
+            const barHeight = count / maxCount * plotHeight;
+            context.fillRect(x, bottom - barHeight, Math.max(1, barWidth - 1), barHeight);
+          });
+        }
+        context.globalAlpha = 1;
+      }
+
+      context.strokeStyle = "#52646f";
+      context.beginPath();
+      context.moveTo(left, top);
+      context.lineTo(left, bottom);
+      context.lineTo(right, bottom);
+      context.stroke();
+
+      const span = xMax - xMin;
+      const tickStep = speedUnit === "km/h"
+        ? Math.max(10, Math.ceil(span / 80) * 10)
+        : Math.max(1, Math.ceil(span / 8));
+      context.fillStyle = "#52646f";
+      context.textAlign = "center";
+      context.textBaseline = "top";
+      for (let value = Math.ceil(xMin / tickStep) * tickStep; value <= xMax; value += tickStep) {
+        const x = left + (value - xMin) / span * (right - left);
+        context.fillText(`${value}`, x, bottom + 8);
+      }
+      context.fillStyle = "#33515f";
+      context.fillText(`Wind speed (${speedUnit})`, (left + right) / 2, height - 22);
+      context.save();
+      context.translate(16, (top + bottom) / 2);
+      context.rotate(-Math.PI / 2);
+      context.fillText("5-minute equivalents", 0, 0);
+      context.restore();
+
+      if (!bins.length || !visibleStations.length) {
+        context.fillStyle = "#52646f";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(
+          bins.length ? "Select at least one station to show the histogram." : "No wind-speed history is available yet.",
+          (left + right) / 2,
+          (top + bottom) / 2,
+        );
+      }
+
+      const totalWeightedPeriods = histogramData.stations.reduce(
+        (total, station) => total + station.counts.reduce((sum, count) => sum + count, 0),
+        0,
+      );
+      const binDescription = speedUnit === "km/h"
+        ? `${(binWidth * conversionFactor).toFixed(1)} km/h bins (converted from ${binWidth} m/s)`
+        : `${binWidth} m/s bins`;
+      document.getElementById("histogram-summary").textContent = histogramData.stations.length
+        ? `${totalWeightedPeriods.toLocaleString(undefined, { maximumFractionDigits: 1 })} weighted 5-minute equivalents · ${binDescription} · displayed in ${speedUnit}`
+        : "No historical wind-speed readings are available yet.";
+    }
+
+    async function loadWindSpeedHistogram() {
+      const controls = document.getElementById("histogram-controls");
+      const status = document.getElementById("histogram-status");
+      try {
+        const response = await fetch(`wind_speed_histogram.json?ts=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        const previousSelection = new Map(
+          [...controls.querySelectorAll("input")].map((input) => [input.value, input.checked]),
+        );
+        histogramData = payload;
+        controls.replaceChildren(Object.assign(document.createElement("legend"), { textContent: "Stations" }));
+        payload.stations.forEach((station, index) => {
+          const label = document.createElement("label");
+          label.className = "station-toggle";
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = station.name;
+          checkbox.checked = previousSelection.get(station.name) ?? true;
+          checkbox.style.accentColor = histogramColors.get(station.name)
+            ?? fallbackHistogramColors[index % fallbackHistogramColors.length];
+          checkbox.addEventListener("change", renderHistogram);
+          const name = document.createElement("span");
+          name.textContent = station.name;
+          label.append(checkbox, name);
+          controls.appendChild(label);
+        });
+        status.textContent = "";
+        renderHistogram();
+      } catch (error) {
+        status.textContent = "Unable to load the wind-speed history.";
+        status.className = "histogram-status error";
+        console.error(error);
+      }
+    }
+
+    const energyPeriodCharts = {
+      "24h": {
+        file: "energy_last_24_hours.svg",
+        alt: "Grouped vertical bars showing estimated hourly energy production by station over the last 24 hours",
+      },
+      "7d": {
+        file: "energy_last_7_days.svg",
+        alt: "Grouped vertical bars showing estimated daily energy production by station over the last 7 days",
+      },
+      "12m": {
+        file: "energy_last_12_months.svg",
+        alt: "Grouped vertical bars showing estimated monthly energy production by station over the last 12 months",
+      },
+    };
+
+    const revenuePeriodCharts = {
+      "24h": {
+        file: "estimated_revenue_last_24_hours.svg",
+        alt: "Grouped hourly bars showing estimated gross spot-market revenue by station over the last 24 hours",
+      },
+      "7d": {
+        file: "estimated_revenue_last_7_days.svg",
+        alt: "Grouped daily bars showing estimated gross spot-market revenue by station over the last 7 days",
+      },
+      "12m": {
+        file: "estimated_revenue_last_12_months.svg",
+        alt: "Grouped monthly bars showing estimated gross spot-market revenue by station over the last 12 months",
+      },
+    };
+
+    function updateEnergyPeriodGraph() {
+      const period = document.getElementById("energy-period-selector").value;
+      const chart = energyPeriodCharts[period];
+      const graph = document.getElementById("energy-period-graph");
+      graph.src = `${chart.file}?ts=${Date.now()}`;
+      graph.alt = chart.alt;
+    }
+
+    function updateRevenuePeriodGraph() {
+      const period = document.getElementById("revenue-period-selector").value;
+      const chart = revenuePeriodCharts[period];
+      const graph = document.getElementById("revenue-graph");
+      graph.src = `${chart.file}?ts=${Date.now()}`;
+      graph.alt = chart.alt;
+      renderFinancialComparison();
+    }
+
     async function loadMeasurements() {
       const updated = document.getElementById("updated");
       const readings = document.getElementById("readings");
       const source = document.getElementById("source");
       const graph = document.getElementById("graph");
       const energyGraph = document.getElementById("energy-graph");
+      const powerPriceGraph = document.getElementById("power-price-graph");
 
       try {
         const response = await fetch(`latest.json?ts=${Date.now()}`, { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json();
 
-        updated.textContent = `Last updated: ${payload.fetched_at}`;
+        updated.textContent =
+          `Last updated: ${formatWebsiteTimestamp(payload.fetched_at)} CET/CEST (Europe/Zurich)`;
         readings.replaceChildren();
         for (const reading of payload.measurements) {
           const row = document.createElement("tr");
@@ -155,7 +673,7 @@
             reading.station,
             `${reading.wind_speed} ${reading.wind_speed_unit || ""}`.trim(),
             `${reading.active_power_mw} MW`,
-            reading.observed_at || "—",
+            formatWebsiteTimestamp(reading.observed_at, true),
           ];
           for (const value of cells) {
             const cell = document.createElement("td");
@@ -167,6 +685,9 @@
 
         graph.src = `power_curve.svg?ts=${Date.now()}`;
         energyGraph.src = `energy_history.svg?ts=${Date.now()}`;
+        updateEnergyPeriodGraph();
+        powerPriceGraph.src = `power_and_price_last_24_hours.svg?ts=${Date.now()}`;
+        updateRevenuePeriodGraph();
         if (payload.source_url) {
           const link = document.createElement("a");
           link.href = payload.source_url;
@@ -182,8 +703,28 @@
       }
     }
 
+    document.getElementById("energy-period-selector").addEventListener(
+      "change",
+      updateEnergyPeriodGraph,
+    );
+    document.getElementById("revenue-period-selector").addEventListener(
+      "change",
+      updateRevenuePeriodGraph,
+    );
     loadMeasurements();
-    setInterval(loadMeasurements, 15 * 60 * 1000);
+    loadFinancialComparison();
+    loadWindSpeedHistogram();
+    document.querySelectorAll('input[name="speed-unit"]').forEach((input) => {
+      input.addEventListener("change", renderHistogram);
+    });
+    setInterval(() => {
+      loadMeasurements();
+      loadFinancialComparison();
+      loadWindSpeedHistogram();
+    }, 15 * 60 * 1000);
+    window.addEventListener("resize", () => {
+      if (histogramData) renderHistogram();
+    });
   </script>
 </body>
 </html>

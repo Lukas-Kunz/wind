@@ -4,14 +4,17 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from collections.abc import Iterable
+from datetime import datetime, timedelta, timezone
 from html import escape, unescape
 from html.parser import HTMLParser
 import json
+import math
 import re
 import sqlite3
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -36,6 +39,26 @@ DEFAULT_POWER_COEFFICIENT = 0.40
 DEFAULT_CUT_IN_M_S = 3.0
 DEFAULT_CUT_OUT_M_S = 25.0
 MAX_INTEGRATION_GAP_MINUTES = 30
+WIND_SPEED_HISTOGRAM_SAMPLE_INTERVAL_MINUTES = 5
+WIND_SPEED_HISTOGRAM_BIN_WIDTH_M_S = 1.0
+WEBSITE_TIMEZONE = ZoneInfo("Europe/Zurich")
+STATION_COLOR_PALETTE = ("#0077b6", "#d62828", "#2a9d8f")
+STATION_COLORS = {
+    "Ossingen": "#0077b6",
+    "Rickenbach": "#d62828",
+    "Zünikon (Gemeinde Wiesendangen)": "#2a9d8f",
+}
+
+
+def station_color_map(stations: Iterable[str]) -> dict[str, str]:
+    sorted_stations = sorted(set(stations), key=str.casefold)
+    return {
+        station: STATION_COLORS.get(
+            station,
+            STATION_COLOR_PALETTE[index % len(STATION_COLOR_PALETTE)],
+        )
+        for index, station in enumerate(sorted_stations)
+    }
 
 
 def utc_now() -> str:
@@ -510,10 +533,7 @@ def cumulative_energy_points(
     cumulative_energy_mwh = 0.0
 
     for fetched_at, power_mw in records:
-        timestamp = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
-        if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
-        timestamp = timestamp.astimezone(timezone.utc)
+        timestamp = _utc_datetime(fetched_at)
 
         if previous_time is not None and previous_power is not None:
             elapsed_hours = (timestamp - previous_time).total_seconds() / 3600
@@ -525,6 +545,29 @@ def cumulative_energy_points(
         previous_power = power_mw
 
     return points
+
+
+def _utc_datetime(value: str) -> datetime:
+    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    return timestamp.astimezone(timezone.utc)
+
+
+def format_website_datetime(timestamp: datetime) -> str:
+    return timestamp.astimezone(WEBSITE_TIMEZONE).strftime("%d.%m.%Y %H:%M")
+
+
+def format_source_datetime(value: object) -> str:
+    if not isinstance(value, str) or not value:
+        return "—"
+    try:
+        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return value
+    if timestamp.tzinfo is not None:
+        return format_website_datetime(timestamp)
+    return timestamp.strftime("%d.%m.%Y %H:%M")
 
 
 def write_energy_history_svg(database: str, output: str) -> None:
@@ -548,7 +591,6 @@ def write_energy_history_svg(database: str, output: str) -> None:
 
     width, height = 960, 500
     left, right, top, bottom = 90, 920, 60, 390
-    colors = ["#0077b6", "#d62828", "#2a9d8f", "#f77f00", "#6a4c93"]
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" '
@@ -600,14 +642,15 @@ def write_energy_history_svg(database: str, output: str) -> None:
             'font-family="sans-serif" font-size="13">Energy (MWh)</text>',
             f'<text x="{left}" y="{bottom + 24}" text-anchor="start" '
             f'font-family="sans-serif" font-size="12">'
-            f'{start_time.strftime("%Y-%m-%d %H:%M")} UTC</text>',
+            f'{format_website_datetime(start_time)} CET/CEST</text>',
             f'<text x="{right}" y="{bottom + 24}" text-anchor="end" '
             f'font-family="sans-serif" font-size="12">'
-            f'{end_time.strftime("%Y-%m-%d %H:%M")} UTC</text>',
+            f'{format_website_datetime(end_time)} CET/CEST</text>',
         ])
 
+        colors = station_color_map(plotted_series)
         for index, (station, points) in enumerate(sorted(plotted_series.items())):
-            color = colors[index % len(colors)]
+            color = colors[station]
             coordinates = " ".join(
                 f"{x(timestamp):.1f},{y(energy):.1f}"
                 for timestamp, energy in points
@@ -628,6 +671,378 @@ def write_energy_history_svg(database: str, output: str) -> None:
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text("\n".join(parts), encoding="utf-8")
+
+
+def integrate_energy_window(
+    records: list[tuple[str, float]],
+    window_start: datetime,
+    window_end: datetime,
+    max_gap_minutes: int = MAX_INTEGRATION_GAP_MINUTES,
+) -> tuple[float, float]:
+    points = [(_utc_datetime(fetched_at), power_mw) for fetched_at, power_mw in records]
+    energy_mwh = 0.0
+    covered_hours = 0.0
+
+    for (start, start_power), (end, end_power) in zip(points, points[1:]):
+        duration_seconds = (end - start).total_seconds()
+        if duration_seconds <= 0 or duration_seconds > max_gap_minutes * 60:
+            continue
+
+        clipped_start = max(start, window_start)
+        clipped_end = min(end, window_end)
+        if clipped_start >= clipped_end:
+            continue
+
+        start_fraction = (clipped_start - start).total_seconds() / duration_seconds
+        end_fraction = (clipped_end - start).total_seconds() / duration_seconds
+        clipped_start_power = start_power + (end_power - start_power) * start_fraction
+        clipped_end_power = start_power + (end_power - start_power) * end_fraction
+        interval_hours = (clipped_end - clipped_start).total_seconds() / 3600
+        energy_mwh += (clipped_start_power + clipped_end_power) / 2 * interval_hours
+        covered_hours += interval_hours
+
+    return energy_mwh, covered_hours
+
+
+def _shift_months(value: datetime, months: int) -> datetime:
+    month_index = value.year * 12 + value.month - 1 + months
+    return value.replace(
+        year=month_index // 12,
+        month=month_index % 12 + 1,
+        day=1,
+    )
+
+
+def write_energy_period_svg(
+    database: str,
+    output: str,
+    window_hours: int | None,
+    window_label: str,
+    bucket_hours: int | None = 1,
+) -> None:
+    connection = sqlite3.connect(database)
+    try:
+        rows = connection.execute(
+            """
+            SELECT station, fetched_at, active_power_mw
+            FROM measurements
+            WHERE active_power_mw IS NOT NULL
+            ORDER BY station COLLATE NOCASE, fetched_at
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+
+    records_by_station: dict[str, list[tuple[str, float]]] = {}
+    for station, fetched_at, power_mw in rows:
+        records_by_station.setdefault(station, []).append((fetched_at, power_mw))
+
+    width, height = 1200, 520
+    left, right, top, bottom = 72, 1180, 140, 410
+    stations = sorted(records_by_station, key=str.casefold)
+    window_end = max(
+        (_utc_datetime(fetched_at) for _, fetched_at, _ in rows),
+        default=None,
+    )
+    period_unit = {None: "month", 24: "day"}.get(bucket_hours, "hour")
+    resolution_label = {"month": "monthly", "day": "daily", "hour": "hourly"}[
+        period_unit
+    ]
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="Grouped vertical {resolution_label} energy bars by station '
+        f'for the last {window_label}">',
+        '<rect width="100%" height="100%" fill="white"/>',
+        '<defs><pattern id="missing-data-pattern" width="6" height="6" '
+        'patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f1f3f5"/>'
+        '<path d="M0 0V6" stroke="#7b8790" stroke-width="1"/></pattern></defs>',
+        '<text x="600" y="30" text-anchor="middle" font-family="sans-serif" '
+        f'font-size="18" font-weight="bold">Estimated {resolution_label} energy production by station '
+        f'in the last {window_label}</text>',
+    ]
+
+    if window_end is None:
+        parts.append(
+            '<text x="600" y="250" text-anchor="middle" font-family="sans-serif" '
+            'font-size="15" fill="#52646f">No measurement history is available yet.</text>'
+        )
+    else:
+        if bucket_hours is None:
+            local_window_end = window_end.astimezone(WEBSITE_TIMEZONE)
+            current_month_start = local_window_end.replace(
+                day=1, hour=0, minute=0, second=0, microsecond=0
+            )
+            window_start = _shift_months(current_month_start, -11).astimezone(
+                timezone.utc
+            )
+            periods = [
+                (
+                    month_start.astimezone(timezone.utc),
+                    min(
+                        _shift_months(month_start, 1).astimezone(timezone.utc),
+                        window_end,
+                    ),
+                    month_start.strftime("%m.%Y"),
+                )
+                for month_start in (
+                    _shift_months(current_month_start, month - 11)
+                    for month in range(12)
+                )
+            ]
+            periods[-1] = (periods[-1][0], window_end, periods[-1][2])
+        else:
+            if window_hours is None:
+                raise ValueError("A duration is required for hour- or day-based charts.")
+            window_start = window_end - timedelta(hours=window_hours)
+            periods = [
+                (
+                    window_start + timedelta(hours=bucket * bucket_hours),
+                    window_start + timedelta(hours=(bucket + 1) * bucket_hours),
+                    (
+                        (window_start + timedelta(hours=bucket * bucket_hours))
+                        .astimezone(WEBSITE_TIMEZONE)
+                        .strftime("%d.%m.%Y" if bucket_hours == 24 else "%H:%M"),
+                    ),
+                )
+                for bucket in range(window_hours // bucket_hours)
+            ]
+        bucket_count = len(periods)
+        bucket_results = {
+            station: [
+                integrate_energy_window(
+                    records,
+                    period_start,
+                    period_end,
+                )
+                for period_start, period_end, _ in periods
+            ]
+            for station, records in records_by_station.items()
+        }
+        parts.append(
+            '<text x="600" y="54" text-anchor="middle" font-family="sans-serif" '
+            'font-size="12" fill="#52646f">'
+            f'{format_website_datetime(window_start)} to '
+            f'{format_website_datetime(window_end)} CET/CEST; gaps over '
+            f'{MAX_INTEGRATION_GAP_MINUTES} minutes omitted</text>'
+        )
+        valid_results = [
+            result
+            for station_results in bucket_results.values()
+            for result in station_results
+            if result[1] > 0
+        ]
+        if not valid_results:
+            parts.append(
+                '<text x="600" y="250" text-anchor="middle" font-family="sans-serif" '
+                'font-size="15" fill="#52646f">No valid measurement intervals in this window.</text>'
+            )
+        else:
+            energy_scale = max(energy for energy, _ in valid_results) or 1.0
+            group_width = (right - left) / bucket_count
+            bar_gap = min(2.0, group_width / 12)
+            bar_width = min(
+                12.0,
+                (group_width - max(0, len(stations) - 1) * bar_gap)
+                / max(len(stations), 1),
+            )
+            colors = station_color_map(stations)
+
+            for station_index, station in enumerate(stations):
+                legend_x = left + station_index * 365
+                parts.append(
+                    f'<rect x="{legend_x}" y="77" width="14" height="14" '
+                    f'fill="{colors[station]}"/>'
+                    f'<text x="{legend_x + 21}" y="89" font-family="sans-serif" '
+                    f'font-size="12" fill="#33515f">{escape(station)}</text>'
+                )
+
+            parts.extend([
+                '<rect x="72" y="101" width="14" height="12" '
+                'fill="url(#missing-data-pattern)" stroke="#52646f" stroke-width="0.5"/>'
+                '<text x="93" y="112" font-family="sans-serif" font-size="11" '
+                'fill="#52646f">No valid data</text>',
+                '<line x1="220" y1="107" x2="236" y2="107" stroke="#0077b6" '
+                'stroke-width="3"/>'
+                '<text x="244" y="112" font-family="sans-serif" font-size="11" '
+                'fill="#52646f">Valid data, 0 MWh</text>',
+            ])
+
+            for tick in range(5):
+                value = energy_scale * tick / 4
+                y = bottom - (bottom - top) * tick / 4
+                parts.append(
+                    f'<line x1="{left}" y1="{y:.1f}" x2="{right}" y2="{y:.1f}" '
+                    'stroke="#e1e9ed"/>'
+                    f'<text x="{left - 10}" y="{y + 4:.1f}" text-anchor="end" '
+                    f'font-family="sans-serif" font-size="11" fill="#52646f">'
+                    f'{value:.3f}</text>'
+                )
+
+            tick_interval = 1 if bucket_hours in (None, 24) else 2
+            for bucket in range(bucket_count):
+                period_start, period_end, time_label = periods[bucket]
+                center_x = left + (bucket + 0.5) * group_width
+                if bucket % tick_interval == 0:
+                    parts.append(
+                        f'<text x="{center_x:.1f}" y="{bottom + 8}" text-anchor="middle" '
+                        f'font-family="sans-serif" font-size="10" fill="#52646f">'
+                        f'{time_label}</text>'
+                    )
+                for station_index, station in enumerate(stations):
+                    energy_mwh, covered_hours = bucket_results[station][bucket]
+                    cluster_width = (
+                        len(stations) * bar_width
+                        + max(0, len(stations) - 1) * bar_gap
+                    )
+                    x = (
+                        center_x
+                        - cluster_width / 2
+                        + station_index * (bar_width + bar_gap)
+                    )
+                    bar_height = (bottom - top) * energy_mwh / energy_scale
+                    y = bottom - bar_height
+                    if covered_hours:
+                        status = "valid-zero" if energy_mwh == 0 else "valid"
+                        if energy_mwh == 0:
+                            bar_height = 3.0
+                            y = bottom - bar_height
+                        fill = colors[station]
+                        stroke = ""
+                    else:
+                        status = "missing"
+                        bar_height = 12.0
+                        y = bottom - bar_height
+                        fill = "url(#missing-data-pattern)"
+                        stroke = ' stroke="#52646f" stroke-width="0.5"'
+                    if covered_hours:
+                        coverage_label = (
+                            f"{covered_hours / 24:.2f} days valid"
+                            if bucket_hours is None
+                            else f"{covered_hours * 60:.0f} min valid"
+                        )
+                    else:
+                        coverage_label = "No valid data"
+                    tooltip = (
+                        f"{station} | {format_website_datetime(period_start)} to "
+                        f"{format_website_datetime(period_end)} CET/CEST | "
+                        f"{energy_mwh:.3f} MWh | "
+                        f"{coverage_label}"
+                    )
+                    parts.append(
+                        f'<rect class="energy-bar" data-status="{status}" '
+                        f'data-station="{escape(station, quote=True)}" '
+                        f'data-period="{period_start.isoformat()}" x="{x:.1f}" y="{y:.1f}" '
+                        f'width="{bar_width:.1f}" height="{bar_height:.1f}" '
+                        f'fill="{fill}"{stroke}>'
+                        f'<title>{escape(tooltip)}</title></rect>'
+                    )
+
+            parts.extend([
+                f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" '
+                'stroke="#52646f"/>',
+                f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" '
+                'stroke="#52646f"/>',
+                f'<text x="{(left + right) / 2}" y="{bottom + 43}" '
+                'text-anchor="middle" font-family="sans-serif" font-size="13" '
+                f'fill="#33515f">{period_unit.title()} '
+                'starting (CET/CEST)</text>',
+                f'<text x="20" y="{(top + bottom) / 2}" text-anchor="middle" '
+                f'transform="rotate(-90 20 {(top + bottom) / 2})" '
+                'font-family="sans-serif" font-size="13" fill="#33515f">'
+                f'Energy per {period_unit} (MWh)</text>',
+            ])
+
+    parts.append("</svg>")
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text("\n".join(parts), encoding="utf-8")
+
+
+def write_energy_last_24_hours_svg(database: str, output: str) -> None:
+    write_energy_period_svg(database, output, 24, "24 hours", 1)
+
+
+def write_energy_last_7_days_svg(database: str, output: str) -> None:
+    write_energy_period_svg(database, output, 7 * 24, "7 days", 24)
+
+
+def write_energy_last_12_months_svg(database: str, output: str) -> None:
+    write_energy_period_svg(database, output, None, "12 months", None)
+
+
+def write_wind_speed_histogram_data(database: str, output: str) -> None:
+    with sqlite3.connect(database) as connection:
+        rows = connection.execute(
+            """
+            SELECT station, fetched_at, wind_speed_m_s
+            FROM measurements
+            WHERE wind_speed_m_s IS NOT NULL
+            ORDER BY station COLLATE NOCASE, fetched_at
+            """
+        ).fetchall()
+
+    records_by_station: dict[str, list[tuple[str, float]]] = {}
+    for station, fetched_at, speed in rows:
+        records_by_station.setdefault(station, []).append((fetched_at, float(speed)))
+
+    weighted_speeds_by_station: dict[str, list[tuple[float, float]]] = {}
+    for station, records in records_by_station.items():
+        weighted_speeds: list[tuple[float, float]] = []
+        for index, (fetched_at, speed) in enumerate(records):
+            if index + 1 == len(records):
+                weight = 1.0
+            else:
+                next_fetched_at = records[index + 1][0]
+                elapsed_minutes = (
+                    _utc_datetime(next_fetched_at) - _utc_datetime(fetched_at)
+                ).total_seconds() / 60
+                weight = (
+                    elapsed_minutes / WIND_SPEED_HISTOGRAM_SAMPLE_INTERVAL_MINUTES
+                    if 0 < elapsed_minutes <= MAX_INTEGRATION_GAP_MINUTES
+                    else 0.0
+                )
+            if weight > 0:
+                weighted_speeds.append((speed, round(weight, 3)))
+        weighted_speeds_by_station[station] = weighted_speeds
+
+    all_speeds = [
+        speed
+        for weighted_speeds in weighted_speeds_by_station.values()
+        for speed, _ in weighted_speeds
+    ]
+    if all_speeds:
+        first_bin = min(
+            0, math.floor(min(all_speeds) / WIND_SPEED_HISTOGRAM_BIN_WIDTH_M_S)
+        )
+        last_bin = max(
+            0, math.floor(max(all_speeds) / WIND_SPEED_HISTOGRAM_BIN_WIDTH_M_S)
+        )
+        bin_starts = [
+            bin_index * WIND_SPEED_HISTOGRAM_BIN_WIDTH_M_S
+            for bin_index in range(first_bin, last_bin + 1)
+        ]
+        stations = []
+        for station, weighted_speeds in weighted_speeds_by_station.items():
+            counts = [0.0] * len(bin_starts)
+            for speed, weight in weighted_speeds:
+                bin_index = math.floor(speed / WIND_SPEED_HISTOGRAM_BIN_WIDTH_M_S) - first_bin
+                counts[bin_index] += weight
+            stations.append({"name": station, "counts": counts})
+    else:
+        bin_starts = []
+        stations = []
+
+    payload = {
+        "bin_width_m_s": WIND_SPEED_HISTOGRAM_BIN_WIDTH_M_S,
+        "bin_starts_m_s": bin_starts,
+        "stations": stations,
+    }
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as file:
+        json.dump(payload, file, ensure_ascii=False, separators=(",", ":"))
+        file.write("\n")
 
 
 def write_history_markdown(
@@ -666,20 +1081,21 @@ def write_history_markdown(
     lines = [
         "# Wind measurement history",
         "",
-        f"_Generated: {utc_now()}_",
+        f"_Generated: {format_website_datetime(_utc_datetime(utc_now()))} CET/CEST_",
         "",
         f"Database total: **{row_count} measurement {point_word}** across "
         f"**{fetch_count} {fetch_word}**.",
         f"This table shows the newest **{shown_fetches} {shown_fetch_word}** "
         f"({len(rows)} points).",
         "",
-        "`fetched_at` is UTC. `observed_at` is preserved as returned by the source; "
-        "the source currently provides no timezone.",
+        "`fetched_at` is displayed in Europe/Zurich time (CET/CEST). "
+        "`observed_at` is preserved as returned by the source, displayed in "
+        "European date format, and has no known timezone.",
         "Wind speed includes the source value and its unit, plus a normalized m/s value. "
         "`active_power_mw` is an estimate; its per-fetch turbine assumptions are in "
         "`fetch_metadata` in the SQLite database.",
         "",
-        "| Fetched at (UTC) | Station | Observed at (source) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |",
+        "| Fetched at (CET/CEST) | Station | Observed at (source; timezone unknown) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |",
         "|---|---|---|---:|---:|---:|---|",
     ]
     for fetched_at, station, observed_at, speed, unit, speed_m_s, power, direction in rows:
@@ -690,9 +1106,9 @@ def write_history_markdown(
             else (str(direction) if direction else "—")
         )
         values = (
-            fetched_at,
+            format_website_datetime(_utc_datetime(fetched_at)),
             station,
-            observed_at,
+            format_source_datetime(observed_at),
             source_speed,
             f"{speed_m_s:.3f}" if speed_m_s is not None else "—",
             f"{power:.3f}" if power is not None else "—",
@@ -824,7 +1240,7 @@ def power_curve_svg(
             curve_points.append(f"{x(ms):.1f},{y(mw):.1f}")
     parts.append(
         '<polyline points="' + " ".join(curve_points) +
-        '" fill="none" stroke="#0077b6" stroke-width="4" stroke-linejoin="round"/>'
+        '" fill="none" stroke="#52646f" stroke-width="4" stroke-linejoin="round"/>'
     )
 
     operating_points = [
@@ -842,10 +1258,10 @@ def power_curve_svg(
         )
     parts.append(
         f'<circle cx="{x(rated_speed_m_s):.1f}" cy="{y(rated):.1f}" r="6" '
-        'fill="#0077b6" stroke="white" stroke-width="2"/>'
+        'fill="#52646f" stroke="white" stroke-width="2"/>'
     )
 
-    colors = ["#d62828", "#2a9d8f", "#f77f00", "#6a4c93", "#264653"]
+    colors = station_color_map(str(reading["station"]) for reading in readings)
     legend_y = bottom + 72
     for index, reading in enumerate(readings):
         speed = float(reading["wind_speed"])
@@ -853,8 +1269,9 @@ def power_curve_svg(
         ms = speed if unit == "m/s" else speed / 3.6
         mw = float(reading.get("active_power_mw", 0))
         px, py = x(ms), y(mw)
-        color = colors[index % len(colors)]
-        station = str(reading["station"]).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        station_name = str(reading["station"])
+        color = colors[station_name]
+        station = station_name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         parts.append(
             f'<circle cx="{px:.1f}" cy="{py:.1f}" r="7" fill="{color}" stroke="white" stroke-width="2"/>'
             f'<text x="{min(right, px + 9):.1f}" y="{max(top + 12, py - 9):.1f}" '
@@ -895,7 +1312,7 @@ def format_markdown(
     lines = [
         "# Zürichwind current measurements",
         "",
-        f"_Fetched: {fetched_at}_",
+        f"_Fetched: {format_website_datetime(_utc_datetime(fetched_at))} CET/CEST_",
         "",
         (
             f"_Estimated active power: {turbine['rated_power_mw']:g} MW rated, "
@@ -904,7 +1321,7 @@ def format_markdown(
             f"{turbine['power_coefficient']:g} power coefficient._"
         ),
         "",
-        "| Station | Wind speed | Active power | Direction | Observed at |",
+        "| Station | Wind speed | Active power | Direction | Observed at (source; timezone unknown) |",
         "|---|---:|---:|---:|---|",
     ]
     for reading in readings:
@@ -917,7 +1334,7 @@ def format_markdown(
         direction_text = f"{direction:g}°" if isinstance(direction, float) else (str(direction) if direction else "—")
         lines.append(
             f"| {reading['station']} | {speed_text} | {power_text} | {direction_text} | "
-            f"{reading.get('observed_at', '—')} |"
+            f"{format_source_datetime(reading.get('observed_at'))} |"
         )
     lines.extend([
         "",
@@ -950,6 +1367,22 @@ def main() -> int:
     argument_parser.add_argument("--power-curve-output", default="data/power_curve.svg")
     argument_parser.add_argument("--database", default="data/measurements.sqlite")
     argument_parser.add_argument("--energy-history-output", default="data/energy_history.svg")
+    argument_parser.add_argument(
+        "--energy-last-24-hours-output",
+        default="data/energy_last_24_hours.svg",
+    )
+    argument_parser.add_argument(
+        "--energy-last-7-days-output",
+        default="data/energy_last_7_days.svg",
+    )
+    argument_parser.add_argument(
+        "--energy-last-12-months-output",
+        default="data/energy_last_12_months.svg",
+    )
+    argument_parser.add_argument(
+        "--wind-speed-histogram-output",
+        default="data/wind_speed_histogram.json",
+    )
     argument_parser.add_argument("--history-markdown-output", default="data/history.md")
     argument_parser.add_argument("--rated-power-mw", type=float, default=DEFAULT_RATED_POWER_MW)
     argument_parser.add_argument("--rotor-diameter-m", type=float, default=DEFAULT_ROTOR_DIAMETER_M)
@@ -1020,6 +1453,10 @@ def main() -> int:
         write_snapshot(readings, args.output, turbine, fetched_at)
         save_measurements_to_database(readings, args.database, turbine)
         write_energy_history_svg(args.database, args.energy_history_output)
+        write_energy_last_24_hours_svg(args.database, args.energy_last_24_hours_output)
+        write_energy_last_7_days_svg(args.database, args.energy_last_7_days_output)
+        write_energy_last_12_months_svg(args.database, args.energy_last_12_months_output)
+        write_wind_speed_histogram_data(args.database, args.wind_speed_histogram_output)
         write_history_markdown(args.database, args.history_markdown_output)
         write_markdown(readings, args.markdown_output, fetched_at, turbine)
         write_power_curve_svg(readings, args.power_curve_output, turbine)
@@ -1032,7 +1469,9 @@ def main() -> int:
     print(
         f"Saved readings for {len(readings)} stations to {args.output} "
         f"and {args.markdown_output}; history stored in {args.database} "
-        f"and plotted in {args.energy_history_output}"
+        f"and plotted in {args.energy_history_output} and "
+        f"{args.energy_last_24_hours_output}, {args.energy_last_7_days_output}, "
+        f"{args.energy_last_12_months_output}, and {args.wind_speed_histogram_output}"
     )
     return 0
 

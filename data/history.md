@@ -5,10 +5,10 @@ _Generated: 2026-12-18T22:01:36+00:00_
 Database total: **6423 measurement points** across **2141 fetches**.
 This table shows the newest **100 fetches** (300 points).
 
-`fetched_at` is UTC. `observed_at` is preserved as returned by the source; the source currently provides no timezone.
+`fetched_at` is displayed in Europe/Zurich time (CET/CEST). `observed_at` is preserved as returned by the source, displayed in European date format, and has no known timezone.
 Wind speed includes the source value and its unit, plus a normalized m/s value. `active_power_mw` is an estimate; its per-fetch turbine assumptions are in `fetch_metadata` in the SQLite database.
 
-| Fetched at (UTC) | Station | Observed at (source) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |
+| Fetched at (CET/CEST) | Station | Observed at (source; timezone unknown) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |
 |---|---|---|---:|---:|---:|---|
 | 2026-12-18T22:01:35+00:00 | Ossingen | 2026-12-18 21:50:00 | 6.1 km/h | 1.694 | 0.000 | — |
 | 2026-12-18T22:01:35+00:00 | Rickenbach | 2026-12-18 21:50:00 | 24.1 km/h | 6.694 | 1.299 | — |
