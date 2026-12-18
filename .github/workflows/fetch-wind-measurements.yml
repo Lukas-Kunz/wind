@@ -78,6 +78,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: fetch
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
