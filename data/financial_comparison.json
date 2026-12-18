@@ -1,0 +1,162 @@
+{
+  "updated_at_utc": "2026-12-18T21:49:57Z",
+  "capture_price_periods": {
+    "24h": {
+      "window_start_utc": "2026-12-17T19:21:10Z",
+      "window_end_utc": "2026-12-18T19:21:10Z",
+      "stations": [
+        {
+          "name": "Ossingen",
+          "energy_mwh": 2.63698125,
+          "gross_market_value_eur": 508.17891155247236,
+          "capture_price_eur_mwh": 192.71237197931248,
+          "valid_hours": 24.0
+        },
+        {
+          "name": "Rickenbach",
+          "energy_mwh": 6.023063194444444,
+          "gross_market_value_eur": 1117.6530766963974,
+          "capture_price_eur_mwh": 185.56223645923203,
+          "valid_hours": 24.0
+        },
+        {
+          "name": "Zünikon (Gemeinde Wiesendangen)",
+          "energy_mwh": 27.713591666666666,
+          "gross_market_value_eur": 5434.585677554902,
+          "capture_price_eur_mwh": 196.0982085224092,
+          "valid_hours": 24.0
+        }
+      ]
+    },
+    "7d": {
+      "window_start_utc": "2026-12-11T19:21:10Z",
+      "window_end_utc": "2026-12-18T19:21:10Z",
+      "stations": [
+        {
+          "name": "Ossingen",
+          "energy_mwh": 78.4211085404652,
+          "gross_market_value_eur": 16655.853465334974,
+          "capture_price_eur_mwh": 212.38992632628464,
+          "valid_hours": 168.0
+        },
+        {
+          "name": "Rickenbach",
+          "energy_mwh": 128.81796343185314,
+          "gross_market_value_eur": 27169.86184091821,
+          "capture_price_eur_mwh": 210.9167162489067,
+          "valid_hours": 168.0
+        },
+        {
+          "name": "Zünikon (Gemeinde Wiesendangen)",
+          "energy_mwh": 263.41263319011915,
+          "gross_market_value_eur": 55530.77002093962,
+          "capture_price_eur_mwh": 210.81285794239056,
+          "valid_hours": 168.0
+        }
+      ]
+    },
+    "12m": {
+      "window_start_utc": "2025-12-31T23:00:00Z",
+      "window_end_utc": "2026-12-18T19:21:10Z",
+      "stations": [
+        {
+          "name": "Ossingen",
+          "energy_mwh": 83.99122609906576,
+          "gross_market_value_eur": 17961.844763965168,
+          "capture_price_eur_mwh": 213.85382257403384,
+          "valid_hours": 176.80194444444444
+        },
+        {
+          "name": "Rickenbach",
+          "energy_mwh": 135.72461826106206,
+          "gross_market_value_eur": 28794.106860577383,
+          "capture_price_eur_mwh": 212.15095116490082,
+          "valid_hours": 176.80194444444444
+        },
+        {
+          "name": "Zünikon (Gemeinde Wiesendangen)",
+          "energy_mwh": 275.0178061037365,
+          "gross_market_value_eur": 58247.524642099124,
+          "capture_price_eur_mwh": 211.79546687289113,
+          "valid_hours": 176.80194444444444
+        }
+      ]
+    },
+    "all": {
+      "window_start_utc": "2026-12-11T09:58:45Z",
+      "window_end_utc": "2026-12-18T19:21:10Z",
+      "stations": [
+        {
+          "name": "Ossingen",
+          "energy_mwh": 83.99122609906576,
+          "gross_market_value_eur": 17961.844763965168,
+          "capture_price_eur_mwh": 213.85382257403384,
+          "valid_hours": 176.80194444444444
+        },
+        {
+          "name": "Rickenbach",
+          "energy_mwh": 135.72461826106206,
+          "gross_market_value_eur": 28794.106860577383,
+          "capture_price_eur_mwh": 212.15095116490082,
+          "valid_hours": 176.80194444444444
+        },
+        {
+          "name": "Zünikon (Gemeinde Wiesendangen)",
+          "energy_mwh": 275.0178061037365,
+          "gross_market_value_eur": 58247.524642099124,
+          "capture_price_eur_mwh": 211.79546687289113,
+          "valid_hours": 176.80194444444444
+        }
+      ]
+    }
+  },
+  "lcoe_benchmark": {
+    "source": "IRENA, Renewable Power Generation Costs in 2023, Table 2.3",
+    "url": "https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2024/Sep/IRENA_Renewable_power_generation_costs_in_2023.pdf",
+    "year": 2023,
+    "region": "Europe",
+    "technology": "onshore wind",
+    "low_usd_mwh": 30,
+    "weighted_average_usd_mwh": 46,
+    "high_usd_mwh": 71,
+    "range_percentiles": [
+      5,
+      95
+    ]
+  },
+  "household_tariffs": [
+    {
+      "period": "2027",
+      "station": "Ossingen",
+      "municipality": "Ossingen",
+      "price_rp_kwh": 23.872,
+      "price_chf_mwh": 238.72,
+      "operators": "Elektrizitätswerke des Kantons Zürich (EKZ)",
+      "source": "ElCom Swiss electricity price dashboard"
+    },
+    {
+      "period": "2027",
+      "station": "Rickenbach",
+      "municipality": "Rickenbach (ZH)",
+      "price_rp_kwh": 23.872,
+      "price_chf_mwh": 238.72,
+      "operators": "Elektrizitätswerke des Kantons Zürich (EKZ)",
+      "source": "ElCom Swiss electricity price dashboard"
+    },
+    {
+      "period": "2027",
+      "station": "Zünikon (Gemeinde Wiesendangen)",
+      "municipality": "Wiesendangen",
+      "price_rp_kwh": 23.872,
+      "price_chf_mwh": 238.72,
+      "operators": "Elektrizitätswerke des Kantons Zürich (EKZ)",
+      "source": "ElCom Swiss electricity price dashboard"
+    }
+  ],
+  "ecb_exchange_rates": {
+    "rate_date": "2026-12-18",
+    "chf_per_eur": 0.9293,
+    "usd_per_eur": 1.0704,
+    "source": "European Central Bank reference exchange rates"
+  }
+}

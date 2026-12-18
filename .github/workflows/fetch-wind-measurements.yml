@@ -50,6 +50,18 @@ jobs:
           python-version: "3.12"
       - name: Fetch measurements
         run: python scripts/fetch_measurements.py
+      - name: Fetch Swiss day-ahead prices
+        continue-on-error: true
+        run: python scripts/fetch_electricity_prices.py --wind-database data/measurements.sqlite
+      - name: Refresh ElCom household tariffs
+        continue-on-error: true
+        run: python scripts/fetch_elcom_tariffs.py
+      - name: Fetch ECB exchange rates
+        continue-on-error: true
+        run: python scripts/fetch_ecb_exchange_rates.py
+      - name: Generate wind power, price, and revenue plots
+        continue-on-error: true
+        run: python scripts/generate_power_price_plot.py
       - name: Commit latest measurements
         run: |
           git config user.name "github-actions[bot]"
@@ -63,6 +75,7 @@ jobs:
           fi
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: fetch
     runs-on: ubuntu-latest
     environment:
