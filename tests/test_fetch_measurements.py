@@ -3,12 +3,14 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.fetch_measurements import (
     active_power_mw,
     cumulative_energy_points,
     extract_measurements,
     format_markdown,
+    main,
     power_curve_svg,
     save_measurements_to_database,
     to_meters_per_second,
@@ -139,6 +141,34 @@ class ExtractMeasurementsTests(unittest.TestCase):
         self.assertEqual(to_meters_per_second(10.0, "m/s"), 10.0)
         with self.assertRaisesRegex(ValueError, "Unsupported wind-speed unit"):
             to_meters_per_second(10.0, None)
+
+    def test_dry_run_validates_measurements_without_writing_outputs(self):
+        readings = database_readings("2026-12-11T09:30:00+00:00")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_paths = [
+                Path(temp_dir) / "latest.json",
+                Path(temp_dir) / "latest.md",
+                Path(temp_dir) / "power_curve.svg",
+                Path(temp_dir) / "measurements.sqlite",
+            ]
+            arguments = [
+                "fetch_measurements.py",
+                "--dry-run",
+                "--output", str(output_paths[0]),
+                "--markdown-output", str(output_paths[1]),
+                "--power-curve-output", str(output_paths[2]),
+                "--database", str(output_paths[3]),
+            ]
+            with (
+                patch("sys.argv", arguments),
+                patch("scripts.fetch_measurements.fetch_page", return_value="<html></html>"),
+                patch("scripts.fetch_measurements.fetch_station_measurements", return_value=readings),
+            ):
+                result = main()
+
+            self.assertEqual(result, 0)
+            self.assertTrue(all(not path.exists() for path in output_paths))
 
 
 class MeasurementDatabaseTests(unittest.TestCase):
