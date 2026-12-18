@@ -958,6 +958,11 @@ def main() -> int:
     argument_parser.add_argument("--power-coefficient", type=float, default=DEFAULT_POWER_COEFFICIENT)
     argument_parser.add_argument("--cut-in-m-s", type=float, default=DEFAULT_CUT_IN_M_S)
     argument_parser.add_argument("--cut-out-m-s", type=float, default=DEFAULT_CUT_OUT_M_S)
+    argument_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="fetch and validate readings without writing snapshots or history",
+    )
     args = argument_parser.parse_args()
     if (
         args.rated_power_mw <= 0
@@ -990,6 +995,13 @@ def main() -> int:
                 cut_in_m_s=args.cut_in_m_s,
                 cut_out_m_s=args.cut_out_m_s,
             )
+        if args.dry_run:
+            stations = ", ".join(str(reading["station"]) for reading in readings)
+            print(
+                f"Dry run validated readings for {len(readings)} stations "
+                f"({stations}); no files or database were modified."
+            )
+            return 0
         turbine = {
             "rated_power_mw": args.rated_power_mw,
             "rotor_diameter_m": args.rotor_diameter_m,

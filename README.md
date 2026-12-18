@@ -43,6 +43,26 @@ site. Override assumptions with `--rated-power-mw`, `--rotor-diameter-m`,
 Run the workflow manually from the **Actions** tab with **Fetch live wind
 measurements** → **Run workflow**.
 
+## Safe development
+
+Pull requests that change the fetcher, tests, page, or workflows run the
+`Validate changes` workflow with read-only repository permissions. The live
+workflow runs the same tests and Python compilation before fetching or
+publishing, so a failed check leaves the current Pages deployment untouched.
+
+To check the live source without changing snapshots, history, or the database,
+run:
+
+```sh
+python scripts/fetch_measurements.py --dry-run
+```
+
+This contacts the source website and validates that all three station readings
+and their wind-speed units can be processed. It does not write any files.
+The `Validate changes / test` check can be required for pull requests. Do not
+enable a PR-only restriction for `main` until the live workflow's data commits
+are explicitly allowed; otherwise scheduled updates could no longer be pushed.
+
 ## External schedule via cron-job.org
 
 GitHub's native scheduled trigger was not starting reliably, so cron-job.org
