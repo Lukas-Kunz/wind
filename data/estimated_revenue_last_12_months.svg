@@ -2,17 +2,17 @@
 <rect width="100%" height="100%" fill="white"/>
 <defs><pattern id="missing-revenue-pattern" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f1f3f5"/><path d="M0 0V6" stroke="#7b8790" stroke-width="1"/></pattern></defs>
 <text x="600" y="30" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold">Estimated gross spot-market revenue by month</text>
-<text x="600" y="53" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#52646f">01.01.2026 00:00 to 19.12.2026 01:16 CET/CEST · Swiss day-ahead market</text>
-<rect x="82" y="74" width="14" height="14" fill="#0077b6"/><text x="103" y="86" font-family="sans-serif" font-size="11" fill="#33515f">Ossingen · EUR 17963.76 · 181.72 h valid</text>
-<rect x="437" y="74" width="14" height="14" fill="#d62828"/><text x="458" y="86" font-family="sans-serif" font-size="11" fill="#33515f">Rickenbach · EUR 29632.01 · 181.72 h valid</text>
-<rect x="792" y="74" width="14" height="14" fill="#2a9d8f"/><text x="813" y="86" font-family="sans-serif" font-size="11" fill="#33515f">Zünikon (Gemeinde Wiesendangen) · EUR 60705.01 · 181.72 h valid</text>
+<text x="600" y="53" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#52646f">01.01.2026 00:00 to 19.12.2026 01:21 CET/CEST · Swiss day-ahead market</text>
+<rect x="82" y="74" width="14" height="14" fill="#0077b6"/><text x="103" y="86" font-family="sans-serif" font-size="11" fill="#33515f">Ossingen · EUR 17963.76 · 181.80 h valid</text>
+<rect x="437" y="74" width="14" height="14" fill="#d62828"/><text x="458" y="86" font-family="sans-serif" font-size="11" fill="#33515f">Rickenbach · EUR 29634.94 · 181.80 h valid</text>
+<rect x="792" y="74" width="14" height="14" fill="#2a9d8f"/><text x="813" y="86" font-family="sans-serif" font-size="11" fill="#33515f">Zünikon (Gemeinde Wiesendangen) · EUR 60733.50 · 181.80 h valid</text>
 <rect x="82" y="106" width="14" height="12" fill="url(#missing-revenue-pattern)" stroke="#52646f" stroke-width="0.5"/><text x="102" y="116" font-family="sans-serif" font-size="10" fill="#52646f">No valid wind/price overlap</text>
 <line x1="290" y1="112" x2="306" y2="112" stroke="#52646f" stroke-width="2"/><text x="312" y="116" font-family="sans-serif" font-size="10" fill="#52646f">Valid data, EUR 0</text>
-<line x1="82" y1="445.0" x2="1170" y2="445.0" stroke="#e1e9ed"/><text x="72" y="449.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">-4856.40</text>
-<line x1="82" y1="372.5" x2="1170" y2="372.5" stroke="#e1e9ed"/><text x="72" y="376.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">12748.05</text>
-<line x1="82" y1="300.0" x2="1170" y2="300.0" stroke="#e1e9ed"/><text x="72" y="304.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">30352.51</text>
-<line x1="82" y1="227.5" x2="1170" y2="227.5" stroke="#e1e9ed"/><text x="72" y="231.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">47956.96</text>
-<line x1="82" y1="155.0" x2="1170" y2="155.0" stroke="#e1e9ed"/><text x="72" y="159.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">65561.41</text>
+<line x1="82" y1="445.0" x2="1170" y2="445.0" stroke="#e1e9ed"/><text x="72" y="449.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">-4858.68</text>
+<line x1="82" y1="372.5" x2="1170" y2="372.5" stroke="#e1e9ed"/><text x="72" y="376.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">12754.04</text>
+<line x1="82" y1="300.0" x2="1170" y2="300.0" stroke="#e1e9ed"/><text x="72" y="304.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">30366.75</text>
+<line x1="82" y1="227.5" x2="1170" y2="227.5" stroke="#e1e9ed"/><text x="72" y="231.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">47979.47</text>
+<line x1="82" y1="155.0" x2="1170" y2="155.0" stroke="#e1e9ed"/><text x="72" y="159.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">65592.18</text>
 <line x1="82" y1="155" x2="82" y2="445" stroke="#52646f"/>
 <line class="zero-line" x1="82" y1="425.0" x2="1170" y2="425.0" stroke="#52646f" stroke-width="1.5"/>
 <line x1="82" y1="445" x2="1170" y2="445" stroke="#52646f"/>
@@ -61,9 +61,9 @@
 <rect class="revenue-bar" data-status="missing" data-station="Rickenbach" data-value="0.000000" data-valid-hours="0.000000" x="1020.0" y="419.0" width="28.0" height="12.0" fill="url(#missing-revenue-pattern)" stroke="#52646f" stroke-width="0.5"><title>Rickenbach | 01.11.2026 00:00 to 01.12.2026 00:00 CET/CEST | No valid wind/price overlap</title></rect>
 <rect class="revenue-bar" data-status="missing" data-station="Zünikon (Gemeinde Wiesendangen)" data-value="0.000000" data-valid-hours="0.000000" x="1050.0" y="419.0" width="28.0" height="12.0" fill="url(#missing-revenue-pattern)" stroke="#52646f" stroke-width="0.5"><title>Zünikon (Gemeinde Wiesendangen) | 01.11.2026 00:00 to 01.12.2026 00:00 CET/CEST | No valid wind/price overlap</title></rect>
 <line x1="1124.7" y1="445" x2="1124.7" y2="450" stroke="#52646f"/><text x="1124.7" y="464" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#52646f">12.2026</text>
-<rect class="revenue-bar" data-status="valid" data-station="Ossingen" data-value="17963.757031" data-valid-hours="181.718056" x="1080.7" y="351.0" width="28.0" height="74.0" fill="#0077b6"><title>Ossingen | 01.12.2026 00:00 to 19.12.2026 01:16 CET/CEST | EUR 17963.76 gross spot-market value | 10903 min valid wind/price overlap</title></rect>
-<rect class="revenue-bar" data-status="valid" data-station="Rickenbach" data-value="29632.006670" data-valid-hours="181.718056" x="1110.7" y="303.0" width="28.0" height="122.0" fill="#d62828"><title>Rickenbach | 01.12.2026 00:00 to 19.12.2026 01:16 CET/CEST | EUR 29632.01 gross spot-market value | 10903 min valid wind/price overlap</title></rect>
-<rect class="revenue-bar" data-status="valid" data-station="Zünikon (Gemeinde Wiesendangen)" data-value="60705.011980" data-valid-hours="181.718056" x="1140.7" y="175.0" width="28.0" height="250.0" fill="#2a9d8f"><title>Zünikon (Gemeinde Wiesendangen) | 01.12.2026 00:00 to 19.12.2026 01:16 CET/CEST | EUR 60705.01 gross spot-market value | 10903 min valid wind/price overlap</title></rect>
+<rect class="revenue-bar" data-status="valid" data-station="Ossingen" data-value="17963.757031" data-valid-hours="181.800278" x="1080.7" y="351.1" width="28.0" height="73.9" fill="#0077b6"><title>Ossingen | 01.12.2026 00:00 to 19.12.2026 01:21 CET/CEST | EUR 17963.76 gross spot-market value | 10908 min valid wind/price overlap</title></rect>
+<rect class="revenue-bar" data-status="valid" data-station="Rickenbach" data-value="29634.936301" data-valid-hours="181.800278" x="1110.7" y="303.0" width="28.0" height="122.0" fill="#d62828"><title>Rickenbach | 01.12.2026 00:00 to 19.12.2026 01:21 CET/CEST | EUR 29634.94 gross spot-market value | 10908 min valid wind/price overlap</title></rect>
+<rect class="revenue-bar" data-status="valid" data-station="Zünikon (Gemeinde Wiesendangen)" data-value="60733.504072" data-valid-hours="181.800278" x="1140.7" y="175.0" width="28.0" height="250.0" fill="#2a9d8f"><title>Zünikon (Gemeinde Wiesendangen) | 01.12.2026 00:00 to 19.12.2026 01:21 CET/CEST | EUR 60733.50 gross spot-market value | 10908 min valid wind/price overlap</title></rect>
 <text x="22" y="300.0" text-anchor="middle" transform="rotate(-90 22 300.0)" font-family="sans-serif" font-size="13" fill="#33515f">Gross revenue per month (EUR)</text>
 <text x="625" y="488" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#33515f">Month (MM.YYYY)</text>
 <text x="600" y="552" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#52646f">Per illustrative reference turbine; missing overlaps are hatched. Gross spot-market value, not profit or a forecast.</text>
