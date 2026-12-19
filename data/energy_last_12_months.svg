@@ -2,17 +2,17 @@
 <rect width="100%" height="100%" fill="white"/>
 <defs><pattern id="missing-data-pattern" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f1f3f5"/><path d="M0 0V6" stroke="#7b8790" stroke-width="1"/></pattern></defs>
 <text x="600" y="30" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold">Estimated monthly energy production by station in the last 12 months</text>
-<text x="600" y="54" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#52646f">01.01.2026 00:00 to 19.12.2026 04:46 CET/CEST; gaps over 30 minutes omitted</text>
+<text x="600" y="54" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#52646f">01.01.2026 00:00 to 19.12.2026 04:51 CET/CEST; gaps over 30 minutes omitted</text>
 <rect x="72" y="77" width="14" height="14" fill="#0077b6"/><text x="93" y="89" font-family="sans-serif" font-size="12" fill="#33515f">Ossingen</text>
 <rect x="437" y="77" width="14" height="14" fill="#d62828"/><text x="458" y="89" font-family="sans-serif" font-size="12" fill="#33515f">Rickenbach</text>
 <rect x="802" y="77" width="14" height="14" fill="#2a9d8f"/><text x="823" y="89" font-family="sans-serif" font-size="12" fill="#33515f">Zünikon (Gemeinde Wiesendangen)</text>
 <rect x="72" y="101" width="14" height="12" fill="url(#missing-data-pattern)" stroke="#52646f" stroke-width="0.5"/><text x="93" y="112" font-family="sans-serif" font-size="11" fill="#52646f">No valid data</text>
 <line x1="220" y1="107" x2="236" y2="107" stroke="#0077b6" stroke-width="3"/><text x="244" y="112" font-family="sans-serif" font-size="11" fill="#52646f">Valid data, 0 MWh</text>
 <line x1="72" y1="410.0" x2="1180" y2="410.0" stroke="#e1e9ed"/><text x="62" y="414.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">0.000</text>
-<line x1="72" y1="342.5" x2="1180" y2="342.5" stroke="#e1e9ed"/><text x="62" y="346.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">73.113</text>
-<line x1="72" y1="275.0" x2="1180" y2="275.0" stroke="#e1e9ed"/><text x="62" y="279.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">146.227</text>
-<line x1="72" y1="207.5" x2="1180" y2="207.5" stroke="#e1e9ed"/><text x="62" y="211.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">219.340</text>
-<line x1="72" y1="140.0" x2="1180" y2="140.0" stroke="#e1e9ed"/><text x="62" y="144.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">292.453</text>
+<line x1="72" y1="342.5" x2="1180" y2="342.5" stroke="#e1e9ed"/><text x="62" y="346.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">73.121</text>
+<line x1="72" y1="275.0" x2="1180" y2="275.0" stroke="#e1e9ed"/><text x="62" y="279.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">146.241</text>
+<line x1="72" y1="207.5" x2="1180" y2="207.5" stroke="#e1e9ed"/><text x="62" y="211.5" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">219.362</text>
+<line x1="72" y1="140.0" x2="1180" y2="140.0" stroke="#e1e9ed"/><text x="62" y="144.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#52646f">292.482</text>
 <text x="118.2" y="418" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#52646f">01.2026</text>
 <rect class="energy-bar" data-status="missing" data-station="Ossingen" data-period="2025-12-31T23:00:00+00:00" x="98.2" y="398.0" width="12.0" height="12.0" fill="url(#missing-data-pattern)" stroke="#52646f" stroke-width="0.5"><title>Ossingen | 01.01.2026 00:00 to 01.02.2026 00:00 CET/CEST | 0.000 MWh | No valid data</title></rect>
 <rect class="energy-bar" data-status="missing" data-station="Rickenbach" data-period="2025-12-31T23:00:00+00:00" x="112.2" y="398.0" width="12.0" height="12.0" fill="url(#missing-data-pattern)" stroke="#52646f" stroke-width="0.5"><title>Rickenbach | 01.01.2026 00:00 to 01.02.2026 00:00 CET/CEST | 0.000 MWh | No valid data</title></rect>
@@ -58,9 +58,9 @@
 <rect class="energy-bar" data-status="missing" data-station="Rickenbach" data-period="2026-10-31T23:00:00+00:00" x="1035.5" y="398.0" width="12.0" height="12.0" fill="url(#missing-data-pattern)" stroke="#52646f" stroke-width="0.5"><title>Rickenbach | 01.11.2026 00:00 to 01.12.2026 00:00 CET/CEST | 0.000 MWh | No valid data</title></rect>
 <rect class="energy-bar" data-status="missing" data-station="Zünikon (Gemeinde Wiesendangen)" data-period="2026-10-31T23:00:00+00:00" x="1049.5" y="398.0" width="12.0" height="12.0" fill="url(#missing-data-pattern)" stroke="#52646f" stroke-width="0.5"><title>Zünikon (Gemeinde Wiesendangen) | 01.11.2026 00:00 to 01.12.2026 00:00 CET/CEST | 0.000 MWh | No valid data</title></rect>
 <text x="1133.8" y="418" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#52646f">12.2026</text>
-<rect class="energy-bar" data-status="valid" data-station="Ossingen" data-period="2026-11-30T23:00:00+00:00" x="1113.8" y="332.4" width="12.0" height="77.6" fill="#0077b6"><title>Ossingen | 01.12.2026 00:00 to 19.12.2026 04:46 CET/CEST | 84.022 MWh | 7.72 days valid</title></rect>
-<rect class="energy-bar" data-status="valid" data-station="Rickenbach" data-period="2026-11-30T23:00:00+00:00" x="1127.8" y="280.2" width="12.0" height="129.8" fill="#d62828"><title>Rickenbach | 01.12.2026 00:00 to 19.12.2026 04:46 CET/CEST | 140.553 MWh | 7.72 days valid</title></rect>
-<rect class="energy-bar" data-status="valid" data-station="Zünikon (Gemeinde Wiesendangen)" data-period="2026-11-30T23:00:00+00:00" x="1141.8" y="140.0" width="12.0" height="270.0" fill="#2a9d8f"><title>Zünikon (Gemeinde Wiesendangen) | 01.12.2026 00:00 to 19.12.2026 04:46 CET/CEST | 292.453 MWh | 7.72 days valid</title></rect>
+<rect class="energy-bar" data-status="valid" data-station="Ossingen" data-period="2026-11-30T23:00:00+00:00" x="1113.8" y="332.4" width="12.0" height="77.6" fill="#0077b6"><title>Ossingen | 01.12.2026 00:00 to 19.12.2026 04:51 CET/CEST | 84.022 MWh | 7.72 days valid</title></rect>
+<rect class="energy-bar" data-status="valid" data-station="Rickenbach" data-period="2026-11-30T23:00:00+00:00" x="1127.8" y="280.3" width="12.0" height="129.7" fill="#d62828"><title>Rickenbach | 01.12.2026 00:00 to 19.12.2026 04:51 CET/CEST | 140.553 MWh | 7.72 days valid</title></rect>
+<rect class="energy-bar" data-status="valid" data-station="Zünikon (Gemeinde Wiesendangen)" data-period="2026-11-30T23:00:00+00:00" x="1141.8" y="140.0" width="12.0" height="270.0" fill="#2a9d8f"><title>Zünikon (Gemeinde Wiesendangen) | 01.12.2026 00:00 to 19.12.2026 04:51 CET/CEST | 292.482 MWh | 7.72 days valid</title></rect>
 <line x1="72" y1="140" x2="72" y2="410" stroke="#52646f"/>
 <line x1="72" y1="410" x2="1180" y2="410" stroke="#52646f"/>
 <text x="626.0" y="453" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#33515f">Month starting (CET/CEST)</text>
