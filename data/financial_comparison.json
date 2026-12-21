@@ -1,111 +1,111 @@
 {
-  "updated_at_utc": "2026-12-21T00:02:36Z",
+  "updated_at_utc": "2026-12-21T00:06:48Z",
   "capture_price_periods": {
     "24h": {
-      "window_start_utc": "2026-12-20T00:02:02Z",
-      "window_end_utc": "2026-12-21T00:02:02Z",
+      "window_start_utc": "2026-12-20T00:06:15Z",
+      "window_end_utc": "2026-12-21T00:06:15Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 1.3084391666666666,
-          "gross_market_value_eur": 233.93537010214806,
-          "capture_price_eur_mwh": 178.78964193506494,
-          "valid_hours": 24.0
+          "energy_mwh": 1.3061551388888888,
+          "gross_market_value_eur": 233.56740409103696,
+          "capture_price_eur_mwh": 178.82056819814414,
+          "valid_hours": 23.999999999999996
         },
         {
           "name": "Rickenbach",
           "energy_mwh": 3.791536111111111,
           "gross_market_value_eur": 691.9383936198885,
           "capture_price_eur_mwh": 182.49553039786707,
-          "valid_hours": 24.0
+          "valid_hours": 23.999999999999996
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 11.483360416666667,
-          "gross_market_value_eur": 2106.1164335641947,
-          "capture_price_eur_mwh": 183.4059332064009,
-          "valid_hours": 24.0
+          "energy_mwh": 11.48954486111111,
+          "gross_market_value_eur": 2107.335975086417,
+          "capture_price_eur_mwh": 183.41335540793776,
+          "valid_hours": 23.999999999999996
         }
       ]
     },
     "7d": {
-      "window_start_utc": "2026-12-14T00:02:02Z",
-      "window_end_utc": "2026-12-21T00:02:02Z",
+      "window_start_utc": "2026-12-14T00:06:15Z",
+      "window_end_utc": "2026-12-21T00:06:15Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 31.085850972222204,
-          "gross_market_value_eur": 6526.412174917667,
-          "capture_price_eur_mwh": 209.94799790906671,
+          "energy_mwh": 30.92977419177193,
+          "gross_market_value_eur": 6496.730075344798,
+          "capture_price_eur_mwh": 210.04776934559987,
           "valid_hours": 168.0
         },
         {
           "name": "Rickenbach",
-          "energy_mwh": 47.829318055555554,
-          "gross_market_value_eur": 9789.528750612735,
-          "capture_price_eur_mwh": 204.67631880600575,
+          "energy_mwh": 47.64299889050858,
+          "gross_market_value_eur": 9754.198910536528,
+          "capture_price_eur_mwh": 204.73520008581482,
           "valid_hours": 168.0
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 161.35058680555557,
-          "gross_market_value_eur": 33270.43909913369,
-          "capture_price_eur_mwh": 206.19967833911923,
+          "energy_mwh": 161.21209515832524,
+          "gross_market_value_eur": 33243.56800108588,
+          "capture_price_eur_mwh": 206.21013558838504,
           "valid_hours": 168.0
         }
       ]
     },
     "12m": {
       "window_start_utc": "2025-12-31T23:00:00Z",
-      "window_end_utc": "2026-12-21T00:02:02Z",
+      "window_end_utc": "2026-12-21T00:06:15Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 88.27706387684341,
-          "gross_market_value_eur": 18741.245138423525,
-          "capture_price_eur_mwh": 212.30027727892832,
-          "valid_hours": 229.48305555555555
+          "energy_mwh": 88.28300234906564,
+          "gross_market_value_eur": 18742.284371062415,
+          "capture_price_eur_mwh": 212.297768226737,
+          "valid_hours": 229.5533333333333
         },
         {
           "name": "Rickenbach",
           "energy_mwh": 148.96702589995084,
           "gross_market_value_eur": 31206.45536672014,
           "capture_price_eur_mwh": 209.48565750167427,
-          "valid_hours": 229.48305555555555
+          "valid_hours": 229.5533333333333
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 316.9136388815143,
-          "gross_market_value_eur": 65806.5973313665,
-          "capture_price_eur_mwh": 207.6483598611225,
-          "valid_hours": 229.48305555555555
+          "energy_mwh": 316.9553838815143,
+          "gross_market_value_eur": 65813.9027063665,
+          "capture_price_eur_mwh": 207.64405986859447,
+          "valid_hours": 229.5533333333333
         }
       ]
     },
     "all": {
       "window_start_utc": "2026-12-11T09:58:45Z",
-      "window_end_utc": "2026-12-21T00:02:02Z",
+      "window_end_utc": "2026-12-21T00:06:15Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 88.27706387684341,
-          "gross_market_value_eur": 18741.245138423525,
-          "capture_price_eur_mwh": 212.30027727892832,
-          "valid_hours": 229.48305555555555
+          "energy_mwh": 88.28300234906564,
+          "gross_market_value_eur": 18742.284371062415,
+          "capture_price_eur_mwh": 212.297768226737,
+          "valid_hours": 229.5533333333333
         },
         {
           "name": "Rickenbach",
           "energy_mwh": 148.96702589995084,
           "gross_market_value_eur": 31206.45536672014,
           "capture_price_eur_mwh": 209.48565750167427,
-          "valid_hours": 229.48305555555555
+          "valid_hours": 229.5533333333333
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 316.9136388815143,
-          "gross_market_value_eur": 65806.5973313665,
-          "capture_price_eur_mwh": 207.6483598611225,
-          "valid_hours": 229.48305555555555
+          "energy_mwh": 316.9553838815143,
+          "gross_market_value_eur": 65813.9027063665,
+          "capture_price_eur_mwh": 207.64405986859447,
+          "valid_hours": 229.5533333333333
         }
       ]
     }
