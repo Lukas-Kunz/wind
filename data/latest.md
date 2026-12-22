@@ -1,6 +1,6 @@
 # Zürichwind current measurements
 
-_Fetched: 22.12.2026 10:26 CET/CEST_
+_Fetched: 22.12.2026 10:31 CET/CEST_
 
 _Estimated active power: 5 MW rated, 150 m rotor, 125 m hub height, 0.4 power coefficient._
 
