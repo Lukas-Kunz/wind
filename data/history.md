@@ -1,8 +1,8 @@
 # Wind measurement history
 
-_Generated: 24.12.2026 23:41 CET/CEST_
+_Generated: 24.12.2026 23:46 CET/CEST_
 
-Database total: **11613 measurement points** across **3871 fetches**.
+Database total: **11616 measurement points** across **3872 fetches**.
 This table shows the newest **100 fetches** (300 points).
 
 `fetched_at` is displayed in Europe/Zurich time (CET/CEST). `observed_at` is preserved as returned by the source, displayed in European date format, and has no known timezone.
@@ -10,6 +10,9 @@ Wind speed includes the source value and its unit, plus a normalized m/s value. 
 
 | Fetched at (CET/CEST) | Station | Observed at (source; timezone unknown) | Wind speed (source) | Wind speed (m/s) | Estimated power (MW) | Direction |
 |---|---|---|---:|---:|---:|---|
+| 24.12.2026 23:46 | Ossingen | 24.12.2026 22:30 | 16.2 km/h | 4.500 | 0.395 | — |
+| 24.12.2026 23:46 | Rickenbach | 24.12.2026 22:30 | 32 km/h | 8.889 | 3.041 | — |
+| 24.12.2026 23:46 | Zünikon (Gemeinde Wiesendangen) | 24.12.2026 22:30 | 32.8 km/h | 9.111 | 3.275 | — |
 | 24.12.2026 23:41 | Ossingen | 24.12.2026 22:30 | 16.2 km/h | 4.500 | 0.395 | — |
 | 24.12.2026 23:41 | Rickenbach | 24.12.2026 22:30 | 32 km/h | 8.889 | 3.041 | — |
 | 24.12.2026 23:41 | Zünikon (Gemeinde Wiesendangen) | 24.12.2026 22:30 | 32.8 km/h | 9.111 | 3.275 | — |
@@ -307,8 +310,5 @@ Wind speed includes the source value and its unit, plus a normalized m/s value. 
 | 24.12.2026 15:31 | Ossingen | 24.12.2026 14:30 | 36.7 km/h | 10.194 | 4.587 | — |
 | 24.12.2026 15:31 | Rickenbach | 24.12.2026 14:30 | 38.5 km/h | 10.694 | 5.000 | — |
 | 24.12.2026 15:31 | Zünikon (Gemeinde Wiesendangen) | 24.12.2026 14:30 | 37.4 km/h | 10.389 | 4.855 | — |
-| 24.12.2026 15:26 | Ossingen | 24.12.2026 14:10 | 38.2 km/h | 10.611 | 5.000 | — |
-| 24.12.2026 15:26 | Rickenbach | 24.12.2026 14:10 | 37.4 km/h | 10.389 | 4.855 | — |
-| 24.12.2026 15:26 | Zünikon (Gemeinde Wiesendangen) | 24.12.2026 14:10 | 33.1 km/h | 9.194 | 3.365 | — |
 
 Source: [https://www.zuerichwind.ch/de/zuerichwind/windprojekte/windmessungen.html](https://www.zuerichwind.ch/de/zuerichwind/windprojekte/windmessungen.html)
