@@ -1,63 +1,63 @@
 {
-  "updated_at_utc": "2026-12-25T00:06:40Z",
+  "updated_at_utc": "2026-12-25T00:11:47Z",
   "capture_price_periods": {
     "24h": {
-      "window_start_utc": "2026-12-24T00:06:07Z",
-      "window_end_utc": "2026-12-25T00:06:07Z",
+      "window_start_utc": "2026-12-24T00:11:00Z",
+      "window_end_utc": "2026-12-25T00:11:00Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 59.808053828354765,
-          "gross_market_value_eur": 9240.761407613834,
-          "capture_price_eur_mwh": 154.50697382887964,
-          "valid_hours": 22.898055555555555
+          "energy_mwh": 59.615217506132545,
+          "gross_market_value_eur": 9209.425505252722,
+          "capture_price_eur_mwh": 154.48111892412973,
+          "valid_hours": 22.816666666666666
         },
         {
           "name": "Rickenbach",
-          "energy_mwh": 84.90251601280498,
-          "gross_market_value_eur": 13096.809986077817,
-          "capture_price_eur_mwh": 154.25703031112243,
-          "valid_hours": 22.898055555555555
+          "energy_mwh": 84.66624718826795,
+          "gross_market_value_eur": 13058.416302090549,
+          "capture_price_eur_mwh": 154.2340275582692,
+          "valid_hours": 22.816666666666666
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 93.33366305555555,
-          "gross_market_value_eur": 14356.269272163545,
-          "capture_price_eur_mwh": 153.81662737932163,
-          "valid_hours": 22.898055555555555
+          "energy_mwh": 92.92671861111111,
+          "gross_market_value_eur": 14290.140799941322,
+          "capture_price_eur_mwh": 153.7786011765261,
+          "valid_hours": 22.816666666666666
         }
       ]
     },
     "7d": {
-      "window_start_utc": "2026-12-18T00:06:07Z",
-      "window_end_utc": "2026-12-25T00:06:07Z",
+      "window_start_utc": "2026-12-18T00:11:00Z",
+      "window_end_utc": "2026-12-25T00:11:00Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 103.20852719502146,
+          "energy_mwh": 103.20852719502145,
           "gross_market_value_eur": 17336.513437346133,
-          "capture_price_eur_mwh": 167.97559182864114,
-          "valid_hours": 166.89805555555554
+          "capture_price_eur_mwh": 167.97559182864117,
+          "valid_hours": 166.81666666666666
         },
         {
           "name": "Rickenbach",
-          "energy_mwh": 157.00105249752716,
-          "gross_market_value_eur": 26894.571020249354,
-          "capture_price_eur_mwh": 171.30185175461136,
-          "valid_hours": 166.89805555555554
+          "energy_mwh": 156.94246255017785,
+          "gross_market_value_eur": 26883.74008258236,
+          "capture_price_eur_mwh": 171.29679021053371,
+          "valid_hours": 166.81666666666666
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 242.15002638888888,
-          "gross_market_value_eur": 42404.06107649932,
-          "capture_price_eur_mwh": 175.11483153175092,
-          "valid_hours": 166.89805555555554
+          "energy_mwh": 241.95621454611472,
+          "gross_market_value_eur": 42368.233019244086,
+          "capture_price_eur_mwh": 175.10702545385158,
+          "valid_hours": 166.81666666666666
         }
       ]
     },
     "12m": {
       "window_start_utc": "2025-12-31T23:00:00Z",
-      "window_end_utc": "2026-12-25T00:06:07Z",
+      "window_end_utc": "2026-12-25T00:11:00Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -84,7 +84,7 @@
     },
     "all": {
       "window_start_utc": "2026-12-11T09:58:45Z",
-      "window_end_utc": "2026-12-25T00:06:07Z",
+      "window_end_utc": "2026-12-25T00:11:00Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -154,9 +154,9 @@
     }
   ],
   "ecb_exchange_rates": {
-    "rate_date": "2026-12-23",
+    "rate_date": "2026-12-24",
     "chf_per_eur": 0.9249,
-    "usd_per_eur": 1.0678,
+    "usd_per_eur": 1.0695,
     "source": "European Central Bank reference exchange rates"
   }
 }
