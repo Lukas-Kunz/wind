@@ -1,9 +1,9 @@
 {
-  "updated_at_utc": "2026-12-30T23:56:30Z",
+  "updated_at_utc": "2026-12-31T00:02:19Z",
   "capture_price_periods": {
     "24h": {
-      "window_start_utc": "2026-12-29T23:55:57Z",
-      "window_end_utc": "2026-12-30T23:55:57Z",
+      "window_start_utc": "2026-12-30T00:01:38Z",
+      "window_end_utc": "2026-12-31T00:01:38Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -29,35 +29,35 @@
       ]
     },
     "7d": {
-      "window_start_utc": "2026-12-23T23:55:57Z",
-      "window_end_utc": "2026-12-30T23:55:57Z",
+      "window_start_utc": "2026-12-24T00:01:38Z",
+      "window_end_utc": "2026-12-31T00:01:38Z",
       "stations": [
         {
           "name": "Ossingen",
-          "energy_mwh": 163.96168056934977,
-          "gross_market_value_eur": 18629.290977157278,
-          "capture_price_eur_mwh": 113.61978550395361,
-          "valid_hours": 135.5675
+          "energy_mwh": 163.69985585614629,
+          "gross_market_value_eur": 18590.65149862286,
+          "capture_price_eur_mwh": 113.56547262301609,
+          "valid_hours": 135.47277777777776
         },
         {
           "name": "Rickenbach",
-          "energy_mwh": 248.33811845780616,
-          "gross_market_value_eur": 29096.933804296223,
-          "capture_price_eur_mwh": 117.16660327858581,
-          "valid_hours": 135.5675
+          "energy_mwh": 248.0500479780082,
+          "gross_market_value_eur": 29054.421075809354,
+          "capture_price_eur_mwh": 117.13128585399541,
+          "valid_hours": 135.47277777777776
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 323.95885859021257,
-          "gross_market_value_eur": 35538.1411268808,
-          "capture_price_eur_mwh": 109.69955037356857,
-          "valid_hours": 135.5675
+          "energy_mwh": 323.4852474791014,
+          "gross_market_value_eur": 35468.24657132524,
+          "capture_price_eur_mwh": 109.64409303894652,
+          "valid_hours": 135.47277777777776
         }
       ]
     },
     "12m": {
       "window_start_utc": "2025-12-31T23:00:00Z",
-      "window_end_utc": "2026-12-30T23:55:57Z",
+      "window_end_utc": "2026-12-31T00:01:38Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -84,7 +84,7 @@
     },
     "all": {
       "window_start_utc": "2026-12-11T09:58:45Z",
-      "window_end_utc": "2026-12-30T23:55:57Z",
+      "window_end_utc": "2026-12-31T00:01:38Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -154,9 +154,9 @@
     }
   ],
   "ecb_exchange_rates": {
-    "rate_date": "2026-12-29",
-    "chf_per_eur": 0.9242,
-    "usd_per_eur": 1.0662,
+    "rate_date": "2026-12-30",
+    "chf_per_eur": 0.921,
+    "usd_per_eur": 1.0597,
     "source": "European Central Bank reference exchange rates"
   }
 }
