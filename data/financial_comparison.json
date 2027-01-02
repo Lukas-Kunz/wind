@@ -1,9 +1,9 @@
 {
-  "updated_at_utc": "2027-01-02T03:46:46Z",
+  "updated_at_utc": "2027-01-02T03:51:26Z",
   "capture_price_periods": {
     "24h": {
-      "window_start_utc": "2027-01-01T03:46:12Z",
-      "window_end_utc": "2027-01-02T03:46:12Z",
+      "window_start_utc": "2027-01-01T03:50:52Z",
+      "window_end_utc": "2027-01-02T03:50:52Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -29,35 +29,35 @@
       ]
     },
     "7d": {
-      "window_start_utc": "2026-12-26T03:46:12Z",
-      "window_end_utc": "2027-01-02T03:46:12Z",
+      "window_start_utc": "2026-12-26T03:50:52Z",
+      "window_end_utc": "2027-01-02T03:50:52Z",
       "stations": [
         {
           "name": "Ossingen",
           "energy_mwh": 184.69787646825395,
-          "gross_market_value_eur": 16930.172742773073,
-          "capture_price_eur_mwh": 91.66414398750842,
-          "valid_hours": 139.23
+          "gross_market_value_eur": 16930.172742773077,
+          "capture_price_eur_mwh": 91.66414398750844,
+          "valid_hours": 139.15222222222224
         },
         {
           "name": "Rickenbach",
           "energy_mwh": 251.8869254118076,
           "gross_market_value_eur": 24259.221175867817,
           "capture_price_eur_mwh": 96.30996581583837,
-          "valid_hours": 139.23
+          "valid_hours": 139.15222222222224
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
-          "energy_mwh": 365.63330846628327,
-          "gross_market_value_eur": 34123.70947679281,
-          "capture_price_eur_mwh": 93.32768291797876,
-          "valid_hours": 139.23
+          "energy_mwh": 365.6281153445902,
+          "gross_market_value_eur": 34123.16991144889,
+          "capture_price_eur_mwh": 93.3275327563066,
+          "valid_hours": 139.15222222222224
         }
       ]
     },
     "12m": {
       "window_start_utc": "2026-01-31T23:00:00Z",
-      "window_end_utc": "2027-01-02T03:46:12Z",
+      "window_end_utc": "2027-01-02T03:50:52Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -84,7 +84,7 @@
     },
     "all": {
       "window_start_utc": "2026-12-11T09:58:45Z",
-      "window_end_utc": "2027-01-02T03:46:12Z",
+      "window_end_utc": "2027-01-02T03:50:52Z",
       "stations": [
         {
           "name": "Ossingen",
