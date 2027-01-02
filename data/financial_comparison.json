@@ -1,9 +1,9 @@
 {
-  "updated_at_utc": "2027-01-02T00:31:42Z",
+  "updated_at_utc": "2027-01-02T00:36:16Z",
   "capture_price_periods": {
     "24h": {
-      "window_start_utc": "2027-01-01T00:31:08Z",
-      "window_end_utc": "2027-01-02T00:31:08Z",
+      "window_start_utc": "2027-01-01T00:35:42Z",
+      "window_end_utc": "2027-01-02T00:35:42Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -29,35 +29,35 @@
       ]
     },
     "7d": {
-      "window_start_utc": "2026-12-26T00:31:08Z",
-      "window_end_utc": "2027-01-02T00:31:08Z",
+      "window_start_utc": "2026-12-26T00:35:42Z",
+      "window_end_utc": "2027-01-02T00:35:42Z",
       "stations": [
         {
           "name": "Ossingen",
           "energy_mwh": 184.69787646825392,
           "gross_market_value_eur": 16930.172742773073,
           "capture_price_eur_mwh": 91.66414398750844,
-          "valid_hours": 142.48111111111112
+          "valid_hours": 142.405
         },
         {
           "name": "Rickenbach",
-          "energy_mwh": 251.88692541180757,
+          "energy_mwh": 251.8869254118076,
           "gross_market_value_eur": 24259.22117586782,
           "capture_price_eur_mwh": 96.30996581583838,
-          "valid_hours": 142.48111111111112
+          "valid_hours": 142.405
         },
         {
           "name": "Zünikon (Gemeinde Wiesendangen)",
           "energy_mwh": 365.66531034175574,
           "gross_market_value_eur": 34126.97061011172,
           "capture_price_eur_mwh": 93.32843352905473,
-          "valid_hours": 142.48111111111112
+          "valid_hours": 142.405
         }
       ]
     },
     "12m": {
       "window_start_utc": "2026-01-31T23:00:00Z",
-      "window_end_utc": "2027-01-02T00:31:08Z",
+      "window_end_utc": "2027-01-02T00:35:42Z",
       "stations": [
         {
           "name": "Ossingen",
@@ -84,7 +84,7 @@
     },
     "all": {
       "window_start_utc": "2026-12-11T09:58:45Z",
-      "window_end_utc": "2027-01-02T00:31:08Z",
+      "window_end_utc": "2027-01-02T00:35:42Z",
       "stations": [
         {
           "name": "Ossingen",
